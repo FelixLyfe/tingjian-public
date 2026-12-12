@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>听谏 · 当前业务流程泳道图</title>
+  <style>
+    :root{--paper:#fff;--ink:#14344d;--muted:#526c7f;--rule:#dde7ed;--wash:#f6f9fb;--accent:#14665f;--tint:#e7f5f1;--font:Inter,-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+    *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font)}main{max-width:2048px;margin:auto;padding:40px 48px 28px}.eyebrow{font-size:12px;letter-spacing:2px;color:var(--muted);margin:0 0 12px}h1{font-size:36px;line-height:1.4;font-weight:600;margin:0 0 12px}.intro{font-size:20px;line-height:1.7;color:var(--muted);margin:0}.intro strong{color:var(--ink)}.diagram-scroll{margin-top:24px;overflow-x:auto}svg{display:block;width:100%;min-width:1440px;height:auto;font-family:var(--font)}svg text{fill:var(--ink)}.lane-title{font-size:24px;font-weight:600}.lane-sub{font-size:16px;fill:var(--muted)}.stage{font-size:20px;font-weight:600}.node-title{font-size:20px;font-weight:600}.body{font-size:16px;fill:var(--muted)}.tag{font-size:12px;font-weight:600;letter-spacing:1px}.small{font-size:12px;fill:var(--muted)}.node{fill:#fff;stroke:#14344d;stroke-width:1.2}.edge{fill:none;stroke:#14344d;stroke-width:2;marker-end:url(#swim-arrow)}.return{fill:none;stroke:#526c7f;stroke-width:1.2;stroke-dasharray:6 4;marker-end:url(#swim-return)}.support{fill:none;stroke:#28607c;stroke-width:1.2;stroke-dasharray:4 4;marker-end:url(#swim-arrow-link)}.notes{display:grid;grid-template-columns:1.1fr 1fr;gap:48px;border-top:1px solid var(--rule);padding-top:24px}.notes h2{font-size:24px;font-weight:600;margin:0 0 12px}.notes p{font-size:16px;line-height:1.8;color:var(--muted);margin:0}.notes strong{color:var(--ink)}.notes .pending{border-left:4px solid #9ec4d5;padding-left:24px}footer{margin-top:28px;padding-top:16px;border-top:1px solid var(--rule);font-size:12px;line-height:1.8;color:var(--muted)}footer p{margin:4px 0}.diagram-scroll:focus-visible{outline:2px solid var(--ink);outline-offset:4px}@media(max-width:800px){main{padding:24px 20px}h1{font-size:28px}.intro{font-size:16px}.notes{grid-template-columns:1fr;gap:24px}.notes h2{font-size:20px}}@media print{@page{size:A3 landscape;margin:12mm}main{padding:0;max-width:none}.diagram-scroll{overflow:visible;margin-top:12px}svg{min-width:0}.notes,footer{break-inside:avoid}h1{font-size:28px}.intro{font-size:16px}}
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <p class="eyebrow">听谏 / 反馈治理流程</p>
+    <h1>产品推动问题闭环，技术交付改进，管理员保障协作</h1>
+    <p class="intro"><strong>MVP 已实现：反馈 → 诉求与主题 → 改进交付 → 改进验证 → 主题验证 → 结果回查。</strong><br>三种系统角色分工；来源系统与听谏系统另列泳道。已实现指代码能力与已有工程交付，不代表真实业务效果通过。</p>
+  </header>
+  <div class="diagram-scroll" role="region" aria-label="业务流程泳道图，窄屏可横向滚动" tabindex="0">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" role="img" aria-labelledby="business-swimlane-title business-swimlane-desc">
+      <title id="business-swimlane-title">听谏当前业务流程与 MVP 范围：三角色、五泳道</title>
+      <desc id="business-swimlane-desc">超级管理员配置账号、角色、空间和成员，跨空间只读并显式交接未完成责任，不作业务结论。来源系统保留客户声音、来源事实与用户处置；工作台可以接收预脱敏快照。技术或产品负责人发起同步，听谏校验并保存反馈。产品负责人拆分诉求、分诊、归因到问题主题、创建改进需求与计划；指定技术负责人确认本人计划、实施并提交生效证据与改进验证安排；指定产品负责人接受安排并登记改进验证结论，通过仅使改进项已完成，失败退回技术执行。验证窗口已开始时，可在登记结论时一并接受。产品负责人选择已完成改进并安排主题验证，由本轮指定产品负责人在观察窗口结束后登记观察并确认效果，可为同一人，依据有效后通过使主题已解决，未通过回处理中。系统逐诉求核对当前有效归因和主题结论，全部满足才形成演示闭环。AI 为可选辅助，真实通道与质量待联调。</desc>
+      <defs>
+        <marker id="swim-arrow" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#14344d"/></marker>
+        <marker id="swim-arrow-accent" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#14665f"/></marker>
+        <marker id="swim-arrow-link" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#28607c"/></marker>
+        <marker id="swim-return" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><polygon points="0 0,8 3,0 6" fill="#526c7f"/></marker>
+      </defs>
+      <rect width="1920" height="1080" fill="#fff"/>
+      <!-- Stage headers and actor lanes. Lane fills are boundaries, not process nodes. -->
+      <text x="40" y="56" class="body">角色 / 职责</text>
+      <text x="240" y="56" class="stage">接入与授权</text><text x="520" y="56" class="stage">分诊和归因</text><text x="800" y="56" class="stage">计划与实施</text><text x="1080" y="56" class="stage">交付验收</text><text x="1360" y="56" class="stage">效果确认</text><text x="1640" y="56" class="stage">有效结果</text>
+      <rect x="40" y="88" width="1840" height="136" fill="#f6f9fb"/>
+      <rect x="40" y="352" width="1840" height="176" fill="#edf5f8"/>
+      <rect x="40" y="776" width="1840" height="192" fill="#f6f9fb"/>
+      <g stroke="#dde7ed" stroke-width="1">
+        <line x1="40" y1="88" x2="1880" y2="88"/><line x1="40" y1="224" x2="1880" y2="224"/><line x1="40" y1="352" x2="1880" y2="352"/><line x1="40" y1="528" x2="1880" y2="528"/><line x1="40" y1="776" x2="1880" y2="776"/><line x1="40" y1="968" x2="1880" y2="968"/><line x1="208" y1="88" x2="208" y2="968"/>
+      </g>
+      <text x="60" y="140" class="lane-title">超级管理员</text><text x="60" y="172" class="lane-sub">平台管理角色</text><text x="60" y="196" class="small">管理身份 ≠ 业务权限</text>
+      <text x="60" y="272" class="lane-title">来源系统</text><text x="60" y="304" class="lane-sub">外部事实与处置</text>
+      <text x="60" y="412" class="lane-title">听谏系统</text><text x="60" y="444" class="lane-sub">自动校验与记录</text><text x="60" y="468" class="small">非人工决策角色</text>
+      <text x="60" y="628" class="lane-title">产品负责人</text><text x="60" y="660" class="lane-sub">问题、优先级、效果</text><text x="60" y="684" class="small">分诊职责归入产品</text>
+      <text x="60" y="844" class="lane-title">技术负责人</text><text x="60" y="876" class="lane-sub">方案、实施、交付</text><text x="60" y="900" class="small">只推进本人执行责任</text>
+
+      <!-- Main flow, support and explicit failure paths; all elbows use radius 8. -->
+      <path class="support" d="M640 200 V424 A8 8 0 0 1 632 432 H480"/>
+      <path class="edge" d="M360 324 V384"/>
+      <path class="edge" d="M360 496 V640 A8 8 0 0 0 368 648 H520"/>
+      <path class="edge" d="M760 648 H800"/>
+      <path class="edge" d="M920 712 V816"/>
+      <path class="edge" d="M1040 880 H1192 A8 8 0 0 0 1200 872 V712"/>
+      <path class="edge" d="M1320 648 H1360"/>
+      <path class="edge" d="M1600 648 H1752 A8 8 0 0 0 1760 640 V496"/>
+      <path class="return" d="M1160 712 V776 A8 8 0 0 1 1152 784 H1008 A8 8 0 0 0 1000 792 V816"/>
+      <path class="return" d="M1480 584 V560 A8 8 0 0 0 1472 552 H648 A8 8 0 0 0 640 560 V584"/>
+
+      <!-- Labels remain outside node boxes and off their connector strokes. -->
+      <rect x="652" y="364" width="112" height="24" fill="#edf5f8"/><text x="660" y="380" class="body">按空间授权</text>
+      <rect x="372" y="332" width="232" height="24" fill="#fff"/><text x="380" y="348" class="body">技术 / 产品负责人发起同步</text>
+      <rect x="932" y="748" width="104" height="24" fill="#fff"/><text x="940" y="764" class="body">分配责任</text>
+      <rect x="1212" y="808" width="304" height="24" fill="#f6f9fb"/><text x="1220" y="824" class="body">提交证据，交由产品验收</text>
+      <rect x="1056" y="748" width="208" height="28" fill="#fff"/><text x="1064" y="768" class="body">不通过 → 返工 / 新轮次</text>
+      <rect x="896" y="512" width="336" height="32" fill="#fff"/><text x="904" y="536" class="body">未改善 → 主题回到处理中，重新研判</text>
+      <rect x="1772" y="544" width="88" height="24" fill="#fff"/><text x="1780" y="560" class="body">通过后</text>
+
+      <!-- Nine primary nodes, each fully owned by its actor lane. -->
+      <g data-node="administration" data-lane="admin">
+        <rect x="520" y="120" width="240" height="80" rx="8" fill="#edf5f8" stroke="#7d92a0"/>
+        <text x="536" y="144" class="tag">权限前置 / 持续维护</text><text x="536" y="172" class="node-title">配置账号、空间与成员</text><text x="536" y="192" class="small">持久账号 · 角色授权 · 停用撤权</text>
+      </g>
+      <text x="800" y="140" font-size="20" font-weight="600">跨空间只读业务；未完成责任显式转交给合格成员</text>
+      <text x="800" y="172" class="body">保留历史、填写原因；新执行 / 验收 / 观察责任按要求重新确认，不代签业务结论。</text>
+      <text x="800" y="200" class="small">撤权立即生效，责任不会自动转交；管理员不能借交接绕过历史执行人自验收限制。</text>
+      <g data-node="source" data-lane="source">
+        <rect x="240" y="248" width="240" height="76" rx="8" fill="#f6f9fb" stroke="#7d92a0"/>
+        <text x="256" y="272" class="tag">外部来源 / 当前 MVP</text><text x="256" y="300" class="node-title">预脱敏反馈快照</text><text x="256" y="320" class="small">来源保存原始事实，处理用户诉求</text>
+      </g>
+      <text x="800" y="268" font-size="20" font-weight="600">来源负责用户受理、回复、补偿及客诉结案</text>
+      <text x="800" y="300" class="body">根据来源契约校验字段与分页，按空间读取记录。</text>
+      <text x="800" y="328" class="small">来源“已处理”不等于听谏问题“已解决”；是否有当前有效快照与许可须另行核对。</text>
+      <g data-node="intake" data-lane="system">
+        <rect class="node" x="240" y="384" width="240" height="112" rx="8"/>
+        <text x="256" y="408" class="tag">01 / 接入反馈</text><text x="256" y="436" class="node-title">校验、去重与持久保存</text><text x="256" y="460" class="body">白名单 / 隐私检查 · 来源引用</text><text x="256" y="484" class="body">进入收件箱，支持检索与回看</text>
+      </g>
+      <text x="800" y="400" font-size="20" font-weight="600">可选 AI 辅助 · 真实模型待联调</text>
+      <text x="800" y="432" class="body">产品手动触发 → 摘要、诉求与分类建议 → 产品逐项采纳 / 修改 / 忽略</text>
+      <text x="800" y="464" class="body">已有分析与确认代码、本机替身回归；失败不阻断人工主链路。</text>
+      <g data-node="outcome" data-lane="system">
+        <rect x="1640" y="384" width="240" height="112" rx="8" fill="#e7f5f1" stroke="#14665f" stroke-width="2"/>
+        <text x="1656" y="408" class="tag">07 / 回查原反馈</text><text x="1656" y="436" class="node-title">核对诉求有效结果</text><text x="1656" y="460" class="body">归因有效 + 主主题有效解决</text><text x="1656" y="484" class="body">全部满足，才显示演示闭环</text>
+      </g>
+      <g data-node="governance" data-lane="product">
+        <rect class="node" x="520" y="584" width="240" height="128" rx="8"/>
+        <text x="536" y="608" class="tag">02 / 逐诉求处理</text><text x="536" y="636" class="node-title">分诊、分配与主题归因</text><text x="536" y="660" class="body">拆分诉求 · 分类 / 级别</text><text x="536" y="684" class="body">建立或关联已确认的问题主题</text><text x="536" y="704" class="small">每个诉求一个主主题，保留原反馈</text>
+      </g>
+      <g data-node="plan" data-lane="product">
+        <rect class="node" x="800" y="584" width="240" height="128" rx="8"/>
+        <text x="816" y="608" class="tag">03 / 明确改进需求</text><text x="816" y="636" class="node-title">建立改进项与初始计划</text><text x="816" y="660" class="body">关联主题 · 指定技术负责人</text><text x="816" y="684" class="body">时间计划 · 验收要求</text><text x="816" y="704" class="small">分配完成不代表技术已承诺执行</text>
+      </g>
+      <g data-node="acceptance" data-lane="product">
+        <rect x="1080" y="584" width="240" height="128" rx="8" fill="#e7f5f1" stroke="#14665f" stroke-width="2"/>
+        <text x="1096" y="608" class="tag">05 / 本轮指定产品负责人</text><text x="1096" y="636" class="node-title">接受安排并登记结论</text><text x="1096" y="660" class="body">按约定核对结果与生效证据</text><text x="1096" y="684" class="body">通过 → 改进项已完成</text><text x="1096" y="704" class="small">执行 / 提交人不能验证自己的交付</text>
+      </g>
+      <g data-node="observation" data-lane="product">
+        <rect class="node" x="1360" y="584" width="240" height="128" rx="8"/>
+        <text x="1376" y="608" class="tag">06 / 本轮指定产品负责人</text><text x="1376" y="636" class="node-title">观察并确认问题改善</text><text x="1376" y="660" class="body">选择改进并安排主题验证</text><text x="1376" y="684" class="body">观察通过 → 主题已解决</text><text x="1376" y="704" class="small">完整窗口与证据；指定产品可自确认</text>
+      </g>
+      <text x="1360" y="736" class="small">日常效果：指定产品可自提交、自确认。</text>
+      <text x="1360" y="760" class="body">主题未通过，不撤销已完成改进。</text>
+      <g data-node="execution" data-lane="technical">
+        <rect class="node" x="800" y="816" width="240" height="128" rx="8"/>
+        <text x="816" y="840" class="tag">04 / 指定技术负责人</text><text x="816" y="868" class="node-title">确认计划、实施与交付</text><text x="816" y="892" class="body">执行中 → 提交生效版本 / 时间</text><text x="816" y="916" class="body">证据 · 改进验证人 · 窗口</text><text x="816" y="936" class="small">进入待验证；实际研发在既有工具完成</text>
+      </g>
+      <text x="1360" y="868" font-size="20" font-weight="600">交付完成 ≠ 问题解决</text>
+      <text x="1360" y="900" class="body">技术不修改业务归因，不验收自己的交付；</text><text x="1360" y="928" class="body">产品不能替技术确认执行或提交交付证据。</text>
+      <line x1="40" y1="1000" x2="1880" y2="1000" stroke="#dde7ed"/>
+      <line x1="40" y1="1032" x2="88" y2="1032" stroke="#14344d" stroke-width="2"/><text x="104" y="1036" class="body">实线：主流程（当前已实现）</text>
+      <line x1="520" y1="1032" x2="568" y2="1032" stroke="#526c7f" stroke-dasharray="6 4"/><text x="584" y="1036" class="body">虚线：权限前置 / 失败返回</text>
+      <text x="1080" y="1036" class="body">更正、删除或到期 → 派生证据失效 → 重核 / 清除</text>
+    </svg>
+  </div>
+  <footer><a href="../source-contract.md">来源契约</a> · <a href="../super-admin-upgrade.md">角色与空间管理</a></footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,17 @@
+import { z } from 'zod';
+import { feedbackStatus } from './contracts.js';
+export const categories = ['资金与结算', '功能与体验', '账号与隐私', '稳定性与可用性', '服务与沟通'] as const;
+export const severity = z.enum(['P0', 'P1', 'P2', 'P3']);
+export const category = z.enum(categories);
+export const storedCategory = z.string().min(1).max(100).nullable();
+export const demandInput = z.object({ id: z.string().uuid(), text: z.string().trim().min(1).max(200), evidence: z.string().trim().min(1).max(300), category: storedCategory, severity: severity.nullable(), owner: z.string().max(100).nullable(), notes: z.string().trim().max(1000) }).strict();
+export const demandView = demandInput.extend({ text: z.string(), evidence: z.string(), firstAssignedAt: z.number().nullable(), needsReview: z.boolean(), themeId: z.string().uuid().nullable(), status: feedbackStatus });
+export type Demand = z.infer<typeof demandView>;
+const change = z.tuple([z.union([z.string(),z.number()]).nullable(),z.union([z.string(),z.number()]).nullable()]);
+export const auditEntry = z.object({ changes:z.object({category:change.optional(),severity:change.optional(),owner:change.optional(),themeId:change.optional(),status:change.optional(),plannedStart:change.optional(),expectedAt:change.optional()}).strict().optional(), operationId: z.string().uuid(), actor: z.string(), at: z.number(), action: z.string(), target: z.string(), reason: z.string(), revision: z.number(), version: z.number() });
+export const suggestionDecision = z.object({ analysisId:z.string().uuid(), suggestion:z.union([z.literal('summary'),z.number()]), decision:z.enum(['adopt','edit','ignore']), targetId:z.string().nullable(), actor:z.string(), at:z.number() });
+export const governanceView = z.object({ decisions:z.array(suggestionDecision).default([]), version: z.number().int(), revision: z.number().int(), demands: z.array(demandView), audit: z.array(auditEntry), summary: z.string(), status: feedbackStatus, severity: severity.nullable() });
+export type Governance = z.infer<typeof governanceView>;
+export const mutation = z.object({ operationId: z.string().uuid(), revision: z.number().int().positive(), version: z.number().int().nonnegative(), reason: z.string().trim().max(300) }).strict();
+export const saveDemand = mutation.extend({ demand: demandInput }).strict();
+export const governanceConfig = z.object({ enabled: z.boolean(), canManageThemes: z.boolean().default(false), members: z.array(z.object({ id: z.string(), name: z.string() })), executors: z.array(z.object({ id: z.string(), name: z.string() })).default([]), categories: z.array(category), taxonomyVersion: z.string() });

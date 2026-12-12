@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>听谏技术架构 · 仓库现状</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --paper:#f5f5f5; --ink:#2d3142; --muted:#4f5d75; --accent:#eb6c36;
+      --font-sans:'Geist','Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;
+      --font-serif:'Instrument Serif','Noto Serif SC','Songti SC',serif;
+      --font-mono:'Geist Mono',ui-monospace,monospace;
+    }
+    body { background:var(--paper); color:var(--ink); font-family:var(--font-sans); padding:40px; }
+    .frame { max-width:1440px; margin:auto; }
+    header { display:flex; justify-content:space-between; align-items:flex-end; gap:24px; }
+    .eyebrow { font-family:var(--font-mono); font-size:12px; letter-spacing:0.12em; color:var(--muted); margin-bottom:12px; }
+    h1 { font-family:var(--font-serif); font-weight:400; font-size:40px; line-height:1.2; margin-bottom:16px; }
+    .subtitle { font-size:16px; line-height:1.7; color:var(--muted); max-width:900px; }
+    .stamp { white-space:nowrap; font-family:var(--font-mono); font-size:12px; color:var(--muted); padding-bottom:4px; }
+    .diagram-scroll { overflow-x:auto; margin-top:24px; }
+    svg { display:block; width:100%; min-width:1200px; height:auto; font-family:var(--font-sans); }
+    .body { font-size:12px; fill:var(--muted); }
+    .name { font-size:16px; font-weight:600; fill:var(--ink); }
+    .tag { font-family:var(--font-mono); font-size:8px; letter-spacing:0.12em; fill:var(--muted); }
+    .tech { font-family:var(--font-mono); font-size:12px; fill:var(--muted); }
+    .zone-name { font-size:12px; font-weight:600; fill:var(--muted); }
+    .zone { fill:rgba(45,49,66,0.02); stroke:#bfc0c0; stroke-width:1; stroke-dasharray:4 4; }
+    .node { fill:#fff; stroke:var(--ink); stroke-width:1; }
+    .input { fill:rgba(79,93,117,0.10); stroke:#7a8399; }
+    .external { fill:rgba(45,49,66,0.03); stroke:rgba(45,49,66,0.30); }
+    .optional { fill:rgba(45,49,66,0.02); stroke:rgba(45,49,66,0.20); stroke-dasharray:4 4; }
+    .store { fill:rgba(45,49,66,0.05); stroke:var(--muted); }
+    .focal { fill:rgba(235,108,54,0.08); stroke:var(--accent); stroke-width:1.2; }
+    .edge { fill:none; stroke:var(--muted); stroke-width:1.2; }
+    .http,.conditional { stroke:#2e5aa8; } .conditional { stroke-dasharray:4 4; }
+    .ai-lifecycle { margin-top:16px; padding:24px 0; border-top:1px solid #bfc0c0; }
+    .ai-lifecycle p { font-size:12px; line-height:1.9; color:var(--muted); margin-top:8px; }
+    .notes { display:grid; grid-template-columns:1.15fr 1fr; gap:40px; border-top:1px solid #bfc0c0; padding-top:24px; margin-top:16px; }
+    h2 { font-size:16px; font-weight:600; margin-bottom:12px; }
+    .notes p { font-size:12px; color:var(--muted); line-height:1.9; margin-bottom:8px; }
+    code { font-family:var(--font-mono); font-size:12px; }
+    details { margin-top:24px; border-top:1px solid #bfc0c0; padding-top:20px; }
+    summary { font-size:12px; cursor:pointer; color:var(--muted); }
+    table { border-collapse:collapse; width:100%; margin-top:16px; font-size:12px; line-height:1.8; }
+    th,td { text-align:left; vertical-align:top; border-bottom:1px solid rgba(45,49,66,0.12); padding:12px 16px 12px 0; }
+    th { font-weight:600; } a { color:#2e5aa8; text-decoration:none; } a:hover { text-decoration:underline; }
+    footer { margin-top:24px; color:var(--muted); font-size:12px; line-height:1.8; }
+    @media(max-width:760px) { body{padding:24px 16px;} header{display:block;} .stamp{margin-top:12px;} .notes{grid-template-columns:1fr;gap:16px;} h1{font-size:32px;} }
+    @media print { body{padding:0;} svg{min-width:0;} .frame{max-width:none;} .notes{break-inside:avoid;} details{display:none;} }
+</style>
+</head>
+<body><main class="frame">
+<header><div><p class="eyebrow">TINGJIAN / TECHNICAL ARCHITECTURE / DEFAULT LIGHT</p>
+<h1>听谏技术架构</h1><p class="subtitle">React 工作台与 Fastify 单体共用 PostgreSQL；可选模型服务提供分析建议，详情触发后台分析，业务结论仍由人工确认。</p></div>
+</header>
+<div class="diagram-scroll"><svg viewBox="0 0 1440 880" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="mvp-architecture-title mvp-architecture-desc">
+<title id="mvp-architecture-title">听谏技术架构 · 仓库现状</title>
+<desc id="mvp-architecture-desc">React 工作台通过 Fastify 统一入口访问来源治理、人工业务闭环、平台管理与 AI 建议四个模块，账号、空间、业务及控制记录共存于 PostgreSQL；来源支持合成数据与获准快照，模型适配器执行单条分析，页面轮询其状态。</desc>
+<defs>
+<marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4f5d75"/></marker>
+<marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#eb6c36"/></marker>
+<marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2e5aa8"/></marker>
+</defs><rect width="100%" height="100%" fill="#f5f5f5"/>
+<rect x="224" y="192" width="992" height="392" rx="8" class="zone"/>
+<rect x="248" y="180" width="360" height="24" fill="#f5f5f5"/>
+<text x="256" y="200" class="zone-name" text-anchor="start">单体应用 · Node.js 24 + TypeScript</text>
+<text x="1192" y="224" class="tech" text-anchor="end">server/main.ts  →  127.0.0.1:4174</text>
+<path d="M 720,152 V 240" class="edge http" marker-end="url(#arrow-link)"/>
+<path d="M 944,240 V 152" class="edge http" marker-end="url(#arrow-link)"/>
+<g class="edge-label"><rect x="952" y="160" width="136" height="20" rx="4" fill="#f5f5f5"/>
+<text x="1020" y="176" class="body" text-anchor="middle">轮询状态 / 完整结果</text></g>
+<g class="edge-label"><rect x="728" y="164" width="152" height="20" rx="4" fill="#f5f5f5"/>
+<text x="804" y="180" class="body" text-anchor="middle">业务请求 / 启动分析</text>
+</g>
+<path d="M 348,336 V 400" class="edge internal" marker-end="url(#arrow)"/>
+<path d="M 348,552 V 636" class="edge internal" marker-end="url(#arrow)"/>
+<path d="M 608,336 V 400" class="edge internal" marker-end="url(#arrow)"/>
+<path d="M 608,552 V 636" class="edge internal" marker-end="url(#arrow)"/>
+<path d="M 868,336 V 400" class="edge internal" marker-end="url(#arrow)"/>
+<path d="M 868,552 V 636" class="edge internal" marker-end="url(#arrow)"/>
+<path d="M 1096,336 V 400" class="edge internal" marker-end="url(#arrow)"/>
+<path d="M 1096,552 V 636" class="edge internal" marker-end="url(#arrow)"/>
+<g class="edge-label"><rect x="356" y="364" width="120" height="20" rx="4" fill="#f5f5f5"/>
+<text x="416" y="380" class="body" text-anchor="middle">路由调用模块</text>
+</g>
+<g class="edge-label"><rect x="616" y="596" width="128" height="20" rx="4" fill="#f5f5f5"/>
+<text x="680" y="612" class="body" text-anchor="middle">同库事务读写</text>
+</g>
+<path d="M 200,480 H 248" class="edge internal" marker-end="url(#arrow)"/>
+<path d="M 1192,480 H 1240" class="edge http" marker-end="url(#arrow-link)"/>
+<g data-node="web">
+<rect x="464" y="40" width="512" height="112" rx="8" class="node input"/>
+<text x="480" y="64" class="tag" text-anchor="start">BROWSER / SPA</text>
+<text x="480" y="92" class="name" text-anchor="start">React 工作台</text>
+<text x="480" y="120" class="tech" text-anchor="start">React 19 / Vite 8 / Tailwind 4 / shadcn + Base UI</text>
+<text x="480" y="140" class="body" text-anchor="start">反馈收件箱 · 问题主题 · 改进项 · 平台管理</text>
+</g>
+<text x="40" y="76" class="zone-name" text-anchor="start">使用角色</text>
+<text x="40" y="100" class="body" text-anchor="start">产品负责人 / 技术负责人 / 超级管理员</text>
+<text x="40" y="124" class="body" text-anchor="start">管理员跨空间只读业务，独立管理账号与责任</text>
+<text x="1024" y="76" class="zone-name" text-anchor="start">共享契约</text>
+<text x="1024" y="100" class="tech" text-anchor="start">shared/*.ts  /  Zod 4</text>
+<text x="1024" y="124" class="body" text-anchor="start">前后端复用类型与运行时校验</text>
+<g data-node="api">
+<rect x="248" y="240" width="944" height="96" rx="8" class="node backend"/>
+<text x="264" y="264" class="tag" text-anchor="start">REQUEST BOUNDARY</text>
+<text x="264" y="292" class="name" text-anchor="start">Fastify 5 · 统一 API 与访问控制</text>
+<text x="264" y="320" class="body" text-anchor="start">签名 Cookie + 内存会话 · 账号版本核验 · 空间 / 角色 / 操作权限 · 请求头检查 · 限流 · dist/web 同源静态资源</text>
+</g>
+<g data-node="source">
+<rect x="40" y="400" width="160" height="152" rx="8" class="node external"/>
+<text x="56" y="424" class="tag" text-anchor="start">LOCAL INPUT</text>
+<text x="56" y="452" class="name" text-anchor="start">输入来源</text>
+<text x="56" y="480" class="body" text-anchor="start">合成反馈（默认）</text>
+<text x="56" y="500" class="body" text-anchor="start">获准 JSON 快照</text>
+<text x="56" y="520" class="body" text-anchor="start">合成记录</text>
+<text x="56" y="540" class="body" text-anchor="start">分页 JSON 快照</text>
+</g>
+<g data-node="ingestion">
+<rect x="248" y="400" width="200" height="152" rx="8" class="node backend"/>
+<text x="264" y="424" class="tag" text-anchor="start">SOURCE / FEEDBACK</text>
+<text x="264" y="452" class="name" text-anchor="start">来源与数据治理</text>
+<text x="264" y="480" class="body" text-anchor="start">字段映射 · 隐私检查</text>
+<text x="264" y="500" class="body" text-anchor="start">幂等同步 · 修订冲突</text>
+<text x="264" y="520" class="body" text-anchor="start">停接 / 删除 / 到期清理</text>
+<text x="264" y="540" class="tech" text-anchor="start">source.ts / feedback.ts</text>
+</g>
+<g data-node="business">
+<rect x="480" y="400" width="256" height="152" rx="8" class="node focal"/>
+<text x="496" y="424" class="tag" text-anchor="start">GOVERNANCE / DELIVERY</text>
+<text x="496" y="452" class="name" text-anchor="start">人工业务闭环</text>
+<text x="496" y="480" class="body" text-anchor="start">反馈诉求 → 归因 → 主题 → 改进</text>
+<text x="496" y="500" class="body" text-anchor="start">改进交付验收 + 主题效果确认</text>
+<text x="496" y="520" class="body" text-anchor="start">证据有效性 · 复核 · 结果汇总</text>
+<text x="496" y="540" class="tech" text-anchor="start">governance / verification</text>
+</g>
+<g data-node="platform">
+<rect x="768" y="400" width="200" height="152" rx="8" class="node backend"/>
+<text x="784" y="424" class="tag" text-anchor="start">IDENTITY / ADMIN</text>
+<text x="784" y="452" class="name" text-anchor="start">平台管理</text>
+<text x="784" y="480" class="body" text-anchor="start">持久账号 · 三角色</text>
+<text x="784" y="500" class="body" text-anchor="start">产品空间 · 成员授权</text>
+<text x="784" y="520" class="body" text-anchor="start">权限影响预览 · 责任转交</text>
+<text x="784" y="540" class="tech" text-anchor="start">platform / transfer</text>
+</g>
+<g data-node="analysis">
+<rect x="1000" y="400" width="192" height="152" rx="8" class="node focal"/>
+<text x="1016" y="424" class="tag" text-anchor="start">ANALYSIS / MODEL</text>
+<text x="1016" y="452" class="name" text-anchor="start">AI 分析任务</text>
+<text x="1016" y="480" class="body" text-anchor="start">详情触发 · 进程内后台任务</text>
+<text x="1016" y="500" class="body" text-anchor="start">单空间单任务 · 修订复用</text>
+<text x="1016" y="520" class="body" text-anchor="start">硬超时 · 校验 · 人工采纳</text>
+<text x="1016" y="540" class="tech" text-anchor="start">fetch / SSE / JSON</text>
+</g>
+<g data-node="provider">
+<rect x="1240" y="400" width="160" height="152" rx="8" class="node external"/>
+<text x="1256" y="424" class="tag" text-anchor="start">MODEL PROVIDER</text>
+<text x="1256" y="452" class="name" text-anchor="start">模型服务</text>
+<text x="1256" y="480" class="body" text-anchor="start">Chat Completions</text>
+<text x="1256" y="500" class="tech" text-anchor="start">SSE / JSON</text>
+<text x="1256" y="520" class="body" text-anchor="start">可用合成输入探测</text>
+<text x="1256" y="540" class="body" text-anchor="start">业务质量仍待验收</text>
+</g>
+<g data-node="postgres">
+<rect x="248" y="636" width="944" height="124" rx="8" class="node store"/>
+<text x="264" y="660" class="tag" text-anchor="start">DRIZZLE ORM + NODE-POSTGRES / PG</text>
+<text x="264" y="688" class="name" text-anchor="start">PostgreSQL · 业务数据与平台控制数据共库</text>
+<text x="264" y="716" class="body" text-anchor="start">业务：feedback / feedback_governance / themes / improvements / analyses</text>
+<text x="264" y="736" class="body" text-anchor="start">控制：source_state / deleted_feedback / probe_control / platform_*</text>
+</g>
+<text x="248" y="792" class="body" text-anchor="start">按 space 隔离业务记录；事务、唯一约束、版本检查与 PostgreSQL 咨询锁保障一致性</text>
+<text x="40" y="608" class="body" text-anchor="start">来源只读，不写回</text>
+<text x="1240" y="608" class="body" text-anchor="start">密钥仅在服务端</text>
+<line x1="40" y1="820" x2="1400" y2="820" stroke="#bfc0c0" stroke-width="0.8"/>
+<line x1="40" y1="848" x2="72" y2="848" stroke="#4f5d75" stroke-width="1.2"/>
+<text x="84" y="852" class="body" text-anchor="start">模块调用 / 数据流 / 读写</text>
+<line x1="332" y1="848" x2="364" y2="848" stroke="#2e5aa8" stroke-width="1.2"/>
+<text x="376" y="852" class="tech" text-anchor="start">HTTP / API</text>
+<rect x="520" y="840" width="16" height="16" rx="4" fill="rgba(235,108,54,0.08)" stroke="#eb6c36"/>
+<text x="548" y="852" class="body" text-anchor="start">核心业务与 AI 任务</text>
+<text x="1400" y="852" class="body" text-anchor="end">运行单元：1 个 Node 进程 + 1 个 PostgreSQL 实例</text></svg></div>
+<section class="ai-lifecycle" aria-label="AI 任务运行方式">
+<h2>AI 链路：可见详情 → 启动任务 → 后台执行 → 轮询读取 → 人工采纳</h2>
+<p>产品负责人查看详情并停留 500 ms 后，页面调用 <code>POST /api/feedback/:id/analysis/start</code>。服务端登记运行状态后返回 202，在同一 Node 进程内继续分析；浏览器通过 GET 轮询读取完整且已校验的结果。模型 SSE 只在服务端消费，不逐字透传到页面。</p>
+<p>同修订复用结果，单空间同时运行一个任务；空间忙时仅当前可见反馈等待，不建立服务端队列。切换或刷新不取消已启动任务；登出、撤权、空间停用、来源失效和服务关闭会取消。失败或进程中断后需人工重试。</p>
+</section>
+<section class="notes" aria-label="架构说明">
+<div><h2>当前实现的关键边界</h2>
+<p>账号、密码摘要、产品空间及成员授权已持久化；登录会话仍存于 Node 进程内的 Map，重启后需重新登录。API 每次核验账号状态与版本，权限变更使旧会话失效。</p>
+<p>产品负责人处理治理与验收，技术负责人执行改进并可同步来源；超级管理员管理平台、显式转交责任并跨空间只读业务。交付验收与主题效果确认分别记录，AI 建议经人工采纳后生效。</p>
+<p>来源和分析服务按空间维护实例；当前真实来源配置仅供初始空间使用。新增空间不会自动获得真实来源权限。</p></div>
+<div><h2>运行方式与未完成接入</h2>
+<p>开发：Vite 代理 <code>/api/</code> 到 Fastify；构建：<code>dist/web</code> 与 <code>dist/server</code>，由 Fastify 同源提供。本地脚本使用 embedded-postgres 启动 PostgreSQL 18.4，演示库与测试库独立。</p>
+<p>定时留存清理在应用进程内执行；AI 后台任务同样运行在 Node 进程内，状态及结果持久化。当前没有独立队列、Worker、Redis、向量数据库或微服务部署。</p>
+<p>接入实时来源时，请实现 Source 接口并配置部署侧适配器。</p></div>
+</section>
+<details><summary>代码与数据索引 · 展开核对架构依据</summary>
+<table><thead><tr><th>模块</th><th>代码入口</th><th>接口 / 数据边界</th></tr></thead><tbody>
+<tr><td>工作台与共享契约</td><td><a href="../../src/App.tsx">src/App.tsx</a> · <a href="../../src/PlatformAdmin.tsx">PlatformAdmin.tsx</a> · <a href="../../src/api.ts">src/api.ts</a> · <a href="../../shared/contracts.ts">shared/contracts.ts</a> · <a href="../../shared/identity.ts">shared/identity.ts</a></td><td>共享 Zod 契约；请求携带身份与空间上下文，拒绝陈旧响应。</td></tr>
+<tr><td>请求入口</td><td><a href="../../server/main.ts">server/main.ts</a> · <a href="../../server/app.ts">server/app.ts</a> · <a href="../../server/identity.ts">identity.ts</a> · <a href="../../vite.config.ts">vite.config.ts</a></td><td><code>/api/login · /api/session · /api/spaces · /api/health</code>；会话保存在进程内。</td></tr>
+<tr><td>来源与数据治理</td><td><a href="../../server/source.ts">source.ts</a> · <a href="../../server/feedback.ts">feedback.ts</a> · <a href="../../server/source-evidence.ts">source-evidence.ts</a></td><td><code>/api/sync · /api/source/* · /api/feedback</code>；来源身份含 space、source、kind、recordId，内部 revision 跟踪更正。</td></tr>
+<tr><td>人工业务闭环</td><td><a href="../../server/governance.ts">governance.ts</a> · <a href="../../server/themes.ts">themes.ts</a> · <a href="../../server/improvements.ts">improvements.ts</a> · <a href="../../server/verification.ts">verification.ts</a> · <a href="../../server/outcomes.ts">outcomes.ts</a></td><td>诉求分诊、归因、主题、执行、两层验证、复核及反馈结果；证据与审计嵌入业务 JSONB，不设独立证据文件服务。</td></tr>
+<tr><td>平台管理</td><td><a href="../../server/platform.ts">platform.ts</a> · <a href="../../server/transfer.ts">transfer.ts</a> · <a href="../../server/role-transition.ts">role-transition.ts</a></td><td><code>/api/admin/accounts · spaces · transfers · audit</code>；platform_accounts、platform_spaces、platform_memberships、platform_audit、platform_initialization。平台模块直接使用 pg；业务池与授权池协调权限变更；平台页面支持权限说明、影响预览及责任转交，平台审计独立持久化。</td></tr>
+<tr><td>AI 任务与模型传输</td><td><a href="../../src/AnalysisPanel.tsx">AnalysisPanel.tsx</a> · <a href="../../server/analysis.ts">analysis.ts</a> · <a href="../../server/model.ts">model.ts</a> · <a href="../../server/ai-service.ts">ai-service.ts</a> · <a href="../../server/probe.ts">probe.ts</a></td><td><code>POST /api/feedback/:id/analysis/start</code> 启动，<code>GET /api/feedback/:id/analysis</code> 读取，<code>POST /api/feedback/:id/analysis/confirm</code> 人工采纳。analysisService → analyzeFeedback → complete → fetch → <code>/chat/completions</code>；支持 SSE / JSON，硬超时可配置，自动重试 0 次。</td></tr>
+<tr><td>任务状态与调用控制</td><td><a href="../../server/schema.ts">analyses / probe_control</a> · <a href="../../server/config.ts">config.ts</a> · <a href="../../shared/analysis.ts">shared/analysis.ts</a></td><td>运行记录、租约与结果入库；后台执行 Promise 与取消控制器在内存。<code>provider_quota</code> 使用服务方配额，不设置本地累计次数上限；<code>local_budget</code> 使用本地美元预算及调用上限。二者均保留计数与单空间并发约束。后台身份复核使用独立连接池。</td></tr>
+<tr><td>持久化与迁移</td><td><a href="../../server/schema.ts">schema.ts</a> · <a href="../../scripts/migrate.ts">scripts/migrate.ts</a> · <a href="../../scripts/local-postgres.ts">scripts/local-postgres.ts</a></td><td>业务主键 / 空间索引 + JSONB 业务对象；来源唯一约束；版本化 SQL 迁移。所有模块共享同一 PostgreSQL 数据库。</td></tr>
+</tbody></table></details>
+<footer><a href="../mvp-running.md">运行说明</a> · <a href="../source-contract.md">来源字段</a> · <a href="../model-probe.md">模型配置</a></footer>
+</main></body></html>

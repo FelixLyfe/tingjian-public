@@ -1,0 +1,10 @@
+import { reviewRecord } from './verification.js';
+import { z } from 'zod';
+import { auditEntry } from './governance.js';
+const plan = z.object({ plannedStart: z.number().int().nonnegative(), expectedAt: z.number().int().nonnegative() });
+export const improvementView = plan.extend({ priorExecutors:z.array(z.string()).optional(), executionPending:z.boolean().optional(), reviewRound:z.number().int().nonnegative().default(0), executorId:z.string().nullable().default(null), review:reviewRecord.nullable().default(null), reviews:z.array(reviewRecord).default([]), id: z.string().uuid(), version: z.number().int(), title: z.string(), description: z.string(), owner: z.string(), themeIds: z.array(z.string().uuid()), status: z.enum(['计划中','执行中','待验证','已完成']), verification: z.string(), releaseVersion: z.string(), releasedAt: z.number().nullable(), evidence: z.string(), evidenceInsufficient: z.boolean(), audit: z.array(auditEntry) });
+export type Improvement = z.infer<typeof improvementView>;
+export const improvementList = z.array(improvementView);
+export const createImprovement = plan.extend({ operationId: z.string().uuid(), themes: z.array(z.object({ id: z.string().uuid(), version: z.number().int().positive() }).strict()).min(1).max(20), title: z.string().trim().min(1).max(120), description: z.string().trim().min(1).max(1000), owner: z.string(), verification: z.string().trim().min(1).max(500) }).strict();
+const transition = z.object({ operationId: z.string().uuid(), version: z.number().int().positive() });
+export const improvementTransition = z.discriminatedUnion('action', [transition.extend({ action: z.literal('confirm-plan'), accepted: z.literal(true) }).strict(), transition.extend({ action: z.literal('submit-verification'), releaseVersion: z.string().trim().min(1).max(100), releasedAt: z.number().int().nonnegative(), evidence: z.string().trim().min(1).max(500), verification: z.string().trim().min(1).max(500) }).strict(), transition.extend({ action: z.literal('edit-plan'), plannedStart: z.number().int().nonnegative(), expectedAt: z.number().int().nonnegative(), reason: z.string().trim().min(1).max(300) }).strict()]);

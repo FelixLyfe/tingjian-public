@@ -1,0 +1,42 @@
+# Local credentials, database files and private imports
+.env
+.env.*
+!.env.example
+.runtime/
+data/
+snapshots/
+private/
+*.ndjson
+*.jsonl
+*.csv
+*.xlsx
+*.pem
+*.key
+*.p12
+*.dump
+*.backup
+*.sqlite*
+*.sql.gz
+*.log
+
+# Build and test results
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+.playwright-cli/
+output/playwright/
+blob-report/
+*.tsbuildinfo
+
+# Local working files
+.DS_Store
+.idea/
+.vscode/
+.local-toolchain/
+.agents/
+.impeccable/
+.scratch/
+reports/
+outputs/

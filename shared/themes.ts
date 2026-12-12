@@ -1,0 +1,10 @@
+import { observationRecord } from './verification.js';
+import { z } from 'zod';
+import { auditEntry, mutation } from './governance.js';
+export const themeRecord = z.object({ observationRound:z.number().int().nonnegative().default(0), observation:observationRecord.nullable().default(null), observations:z.array(observationRecord).default([]), id: z.string().uuid(), version: z.number().int(), title: z.string(), hypothesis: z.string(), owner: z.string(), status: z.enum(['已确认', '处理中','待验证','已解决']), evidenceInsufficient: z.boolean(), provenance: z.array(z.string().uuid()), operationId: z.string().uuid(), audit: z.array(auditEntry) });
+export type Theme = z.infer<typeof themeRecord>;
+export const themeView = themeRecord.omit({ provenance: true, operationId: true }).extend({ sourceRefs:z.array(z.object({id:z.string().uuid(),revision:z.number()})).default([]), feedbackCount: z.number(), demandCount: z.number(), demands: z.array(z.object({ id: z.string(), feedbackId: z.string(), text: z.string(), needsReview: z.boolean() })) });
+export const themeList = z.array(themeView);
+export const createThemeAttribution = z.object({ demandId: z.string().uuid(), version: z.number().int().nonnegative(), reason: z.string().trim().max(300) }).strict();
+export const createTheme = z.object({ operationId: z.string().uuid(), feedbackId: z.string().uuid(), revision: z.number().int().positive(), title: z.string().trim().min(1).max(120), hypothesis: z.string().trim().min(1).max(500), owner: z.string(), confirmed: z.literal(true), attribution: createThemeAttribution.optional() }).strict();
+export const attributionInput = mutation.extend({ demandId: z.string().uuid(), themeId: z.string().uuid(), themeVersion: z.number().int().positive() }).strict();

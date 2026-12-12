@@ -1,0 +1,133 @@
+[
+  {
+    "recordId": "demo-001",
+    "kind": "complaint",
+    "category": "文档编辑",
+    "content": "地铁上写了半小时的会议纪要，出站后网络恢复，刚才写的几段全没了。希望断网时能自动存到本地，重新连上后也能看到同步进度。",
+    "summary": "断网期间编辑的纪要丢失，用户希望本地保存草稿并查看重连后的同步进度。",
+    "demands": [
+      {
+        "text": "离线时自动保存草稿",
+        "category": "稳定性与可用性",
+        "evidence": "希望断网时能自动存到本地"
+      },
+      {
+        "text": "重连后显示同步进度",
+        "category": "功能与体验",
+        "evidence": "重新连上后也能看到同步进度"
+      }
+    ]
+  },
+  {
+    "recordId": "demo-002",
+    "kind": "suggestion",
+    "category": "消息提醒",
+    "content": "项目群里每天有很多评论，我只想收到直接提到我的消息。能按项目单独设置提醒吗？",
+    "summary": "希望按项目设置通知范围，减少无关评论提醒。",
+    "demands": [
+      {
+        "text": "按项目配置消息提醒",
+        "category": "功能与体验",
+        "evidence": "能按项目单独设置提醒吗"
+      }
+    ]
+  },
+  {
+    "recordId": "demo-003",
+    "kind": "complaint",
+    "category": "文档分享",
+    "content": "把文档链接发给外部协作者，对方打开才知道没有权限。复制链接前能提示一下谁可以访问吗？",
+    "summary": "分享前无法判断外部成员是否有访问权限。",
+    "demands": [
+      {
+        "text": "复制分享链接前说明访问范围",
+        "category": "账号与隐私",
+        "evidence": "复制链接前能提示一下谁可以访问吗"
+      }
+    ]
+  },
+  {
+    "recordId": "demo-004",
+    "kind": "suggestion",
+    "category": "搜索",
+    "content": "每周找上次的项目周报，都要重新选一遍作者和时间。希望能保存常用的筛选条件。",
+    "summary": "希望保留常用的周报检索条件。",
+    "demands": [
+      {
+        "text": "保存常用筛选条件",
+        "category": "功能与体验",
+        "evidence": "希望能保存常用的筛选条件"
+      }
+    ]
+  },
+  {
+    "recordId": "demo-005",
+    "kind": "complaint",
+    "category": "数据导出",
+    "content": "导出的 PDF 在分页处把表格的最后一行截断了，打印出来只剩半行字。",
+    "summary": "表格跨页导出时最后一行被截断。",
+    "demands": [
+      {
+        "text": "避免表格行在分页处被截断",
+        "category": "功能与体验",
+        "evidence": "在分页处把表格的最后一行截断了"
+      }
+    ]
+  },
+  {
+    "recordId": "demo-006",
+    "kind": "suggestion",
+    "category": "导航",
+    "content": "经常要在项目间切换，希望可以把常看的文档固定在侧栏。",
+    "summary": "固定常看文档",
+    "demands": [
+      {
+        "text": "固定常看文档",
+        "category": "功能与体验",
+        "evidence": "把常看的文档固定在侧栏"
+      }
+    ]
+  },
+  {
+    "recordId": "demo-007",
+    "kind": "complaint",
+    "category": "协同编辑",
+    "content": "两个人同时修改同一段内容，保存后只剩下一个版本，希望冲突时可以保留两份副本。",
+    "summary": "编辑冲突时保留副本",
+    "demands": [
+      {
+        "text": "编辑冲突时保留副本",
+        "category": "功能与体验",
+        "evidence": "冲突时可以保留两份副本"
+      }
+    ]
+  },
+  {
+    "recordId": "demo-008",
+    "kind": "suggestion",
+    "category": "文档管理",
+    "content": "一个项目结束后，需要逐个归档几十篇文档，能否支持批量归档？",
+    "summary": "批量归档文档",
+    "demands": [
+      {
+        "text": "批量归档文档",
+        "category": "功能与体验",
+        "evidence": "支持批量归档"
+      }
+    ]
+  },
+  {
+    "recordId": "demo-009",
+    "kind": "complaint",
+    "category": "移动端",
+    "content": "手机网络差时文档里的图片一片空白，希望能先显示缩略图。",
+    "summary": "弱网下优先展示缩略图",
+    "demands": [
+      {
+        "text": "弱网下优先展示缩略图",
+        "category": "功能与体验",
+        "evidence": "先显示缩略图"
+      }
+    ]
+  }
+]
