@@ -25,5 +25,12 @@ test('a failed real SDK request does not interrupt reading feedback in the brows
     });
     expect(JSON.parse(output).status).toBe('authentication_failed');
     await page.reload(); await expect(page.locator('blockquote')).toContainText('修改提示');
-  } finally { await page.close(); await app.close(); await pool.end(); provider.closeAllConnections(); await new Promise<void>(resolve => provider.close(() => resolve())); }
+  } finally {
+    await page.close();
+    app.server.closeAllConnections();
+    await app.close();
+    await pool.end();
+    provider.closeAllConnections();
+    await new Promise<void>(resolve => provider.close(() => resolve()));
+  }
 });
