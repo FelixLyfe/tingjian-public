@@ -51,7 +51,7 @@ npm run demo
 
 </details>
 
-本地演示使用[合成样例与预设建议](examples/demo.json)。模拟服务通过 SSE 返回数据，应用执行结构校验、原文引用检查和人工确认，演示结果不能用于评价模型效果。免密入口仅由[本机演示脚本](scripts/demo-workspace.mjs)注册。按 `Ctrl+C` 退出后，临时 PostgreSQL 数据随之清除。需要保留数据时请按[持久化运行说明](docs/mvp-running.md)配置。
+本地演示使用[合成样例与预设建议](shared/demo.json)。模拟服务通过 SSE 返回数据，应用执行结构校验、原文引用检查和人工确认，演示结果不能用于评价模型效果。免密入口仅由[本机演示脚本](scripts/demo-workspace.mjs)注册。按 `Ctrl+C` 退出后，临时 PostgreSQL 数据随之清除。需要保留数据时请按[持久化运行说明](docs/mvp-running.md)配置。
 
 ## 关键实现
 

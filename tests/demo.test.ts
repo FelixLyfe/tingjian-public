@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import samples from '../examples/demo.json';
+import samples from '../shared/demo.json';
 import { analysisOutput } from '../shared/analysis';
 import { feedbackInput } from '../shared/contracts';
 import { containsSensitiveText } from '../server/privacy';

@@ -201,7 +201,7 @@ export function App() {
   const [loggingIn, setLoggingIn] = useState(false);
   const loginPending = useRef(false);
   useEffect(() => {
-    document.title = `听谏 · ${!session ? '登录' : { inbox: '反馈收件箱', themes: '问题主题', improvements: '改进项', admin: '平台管理' }[view]}`;
+    document.title = `听谏 · ${!session && !productDemo ? '登录' : { inbox: '反馈收件箱', themes: '问题主题', improvements: '改进项', admin: '平台管理' }[view]}`;
   }, [session, view]);
   const [error, setError] = useState('');
   const [errorAction, setErrorAction] = useState<'read' | 'sync' | 'logout' | 'stop' | 'clear' | 'remove'>('read');

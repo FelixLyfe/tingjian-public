@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import samples from '../../examples/demo.json';
+import samples from '../../shared/demo.json';
 import { feedbackView, type Feedback } from '../../shared/contracts';
 import { governanceView, type Governance } from '../../shared/governance';
 import { roleCapabilities } from '../../shared/identity';

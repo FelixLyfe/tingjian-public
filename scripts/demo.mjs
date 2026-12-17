@@ -9,7 +9,7 @@ import EmbeddedPostgres from 'embedded-postgres';
 import Fastify from 'fastify';
 import pg from 'pg';
 import { prepareWorkspace } from './demo-workspace.mjs';
-import samples from '../examples/demo.json' with { type: 'json' };
+import samples from '../shared/demo.json' with { type: 'json' };
 import { createApp } from '../dist/server/server/app.js';
 import { migrateDatabase } from '../dist/server/server/database.js';
 

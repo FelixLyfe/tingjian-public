@@ -24,7 +24,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: npx --no-install vitest run tests/demo.test.ts tests/pages.test.ts
+      - run: npx --no-install vitest run tests/module-boundaries.test.ts tests/demo.test.ts tests/pages.test.ts
       - run: npm run build:pages
       - uses: actions/upload-pages-artifact@v3
         with:

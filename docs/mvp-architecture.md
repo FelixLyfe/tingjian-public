@@ -33,6 +33,6 @@ flowchart LR
 
 ## 运行边界
 
-`npm run demo` 使用 [合成场景](../examples/demo.json) 和[本地模拟服务](../scripts/demo.mjs)。持久化运行默认不开启模型。启用前请阅读[模型配置](model-probe.md)和[来源契约](source-contract.md)。
+`npm run demo` 使用 [合成场景](../shared/demo.json) 和[本地模拟服务](../scripts/demo.mjs)。持久化运行默认不开启模型。启用前请阅读[模型配置](model-probe.md)和[来源契约](source-contract.md)。
 
 [本地查看完整架构图与代码索引](diagrams/mvp-architecture.html) · [业务流程与代码索引](diagrams/core-business-swimlane.md)
