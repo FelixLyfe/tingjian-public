@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { governanceView, categories, type Governance } from '../shared/governance';
 import { analysisView, type Analysis } from '../shared/analysis';
 import type { Feedback } from '../shared/contracts';
-import { api } from './api';
+import { api, productDemo } from './api';
 import { Button } from './components/ui/button';
 import { cn } from './lib/utils';
 import { feedbackNeedsAction } from './needs-action';
@@ -112,7 +112,7 @@ export function AnalysisPanel({
   const controller = useRef<AbortController | null>(null);
   const submitting = useRef(false);
   const autoKey = `tingjian-analysis-start:${feedback.space}:${feedback.id}:${feedback.revision}`;
-  const [autoBlocked, setAutoBlocked] = useState(() => sessionStorage.getItem(autoKey) === 'failed');
+  const [autoBlocked, setAutoBlocked] = useState(() => !productDemo && sessionStorage.getItem(autoKey) === 'failed');
   useEffect(() => {
     const current = new AbortController();
     controller.current = current;
@@ -124,7 +124,7 @@ export function AnalysisPanel({
         const result = await api(`/feedback/${feedback.id}/analysis`, analysisView, { signal: current.signal });
         if (!current.signal.aborted && !submitting.current) {
           setValue(result);
-          if (result.id) {
+          if (result.id && !productDemo) {
             setAutoBlocked(false);
             sessionStorage.removeItem(autoKey);
           }
@@ -385,9 +385,13 @@ export function AnalysisPanel({
               )}
               <span className="grow" />
               <p className="muted calls">
-                {value.maxCalls !== null ? `调用 ${value.calls} / ${value.maxCalls}` : `累计调用 ${value.calls} 次`}
+                {productDemo
+                  ? '预设建议 · 不调用模型'
+                  : value.maxCalls !== null
+                    ? `调用 ${value.calls} / ${value.maxCalls}`
+                    : `累计调用 ${value.calls} 次`}
               </p>
-              {(value.id || autoBlocked) && (
+              {!productDemo && (value.id || autoBlocked) && (
                 <span className={cn(actionCue.retryAnalysis && 'needs-action')}>
                   <Button
                     size="sm"
@@ -413,6 +417,7 @@ export function AnalysisPanel({
         {value && (
           <>
             {(() => {
+              if (productDemo) return null;
               const hint =
                 value.status === 'unconfigured'
                   ? '模型通道尚未配置，可继续人工处理。'

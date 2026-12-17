@@ -1,9 +1,13 @@
 import { z } from 'zod';
 import { errorResult } from '../shared/contracts';
+// No fallback to the network if the static demo fails to load.
+export const demoAPI = import.meta.env.MODE === 'pages' ? import('./pages/requests') : undefined;
+export const productDemo = !!demoAPI;
 let activeActor:string|undefined;
 export function selectSpace(space:string){sessionStorage.setItem('tingjian-space',space);window.location.reload();}
 export class ApiError extends Error { constructor(public status: number, message: string) { super(message); } }
 export async function api<T>(path: string, schema: z.ZodType<T>, options: RequestInit = {}): Promise<T> {
+  if (demoAPI) return (await demoAPI).request(path, schema, options);
   const startedActor=activeActor;
   const startedSpace=sessionStorage.getItem('tingjian-space');
   const response = await fetch(`/api${path}`, { ...options, credentials: 'same-origin', headers: { ...(options.body ? { 'Content-Type': 'application/json' } : {}), 'x-tingjian-request': '1', ...(startedSpace&&path!=='/login'?{'x-tingjian-space':startedSpace}:{}), ...(activeActor&&path!=='/login'?{'x-tingjian-actor':activeActor}:{}), ...options.headers } });

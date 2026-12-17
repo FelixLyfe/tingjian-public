@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "tsx --env-file=.env server/main.ts",
     "dev:web": "vite --host 127.0.0.1",
+    "build:pages": "vite build --mode pages --base ./ --outDir ../dist/pages",
     "build": "vite build && tsc -p tsconfig.server.json",
     "start": "node --env-file=.env dist/server/server/main.js",
     "check": "npm run typecheck && npm run build && npm test",

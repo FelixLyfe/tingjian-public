@@ -12,7 +12,6 @@ import {
   MousePointerClick,
 } from 'lucide-react';
 import { spaceList } from '../shared/platform';
-import { selectSpace } from './api';
 
 import { Workspace } from './Workspace';
 
@@ -32,7 +31,7 @@ import {
   syncResult,
   type Feedback,
 } from '../shared/contracts';
-import { api, ApiError } from './api';
+import { api, ApiError, demoAPI, productDemo, selectSpace } from './api';
 import { Button } from './components/ui/button';
 import { SignIn } from './SignIn';
 import { SyncStatus, syncHasWarning } from './SyncStatus';
@@ -54,9 +53,10 @@ function missingPage() {
 const ImprovementsWorkspace = lazy(() =>
   import('./Improvements').then((m) => ({ default: m.ImprovementsWorkspace })).catch(missingPage),
 );
-const PlatformAdmin = lazy(() =>
-  import('./PlatformAdmin').then((m) => ({ default: m.PlatformAdmin })).catch(missingPage),
-);
+const PlatformAdmin =
+  import.meta.env.MODE === 'pages'
+    ? null
+    : lazy(() => import('./PlatformAdmin').then((m) => ({ default: m.PlatformAdmin })).catch(missingPage));
 export function App() {
   const [view, setView] = useState<'inbox' | 'themes' | 'improvements' | 'admin'>('inbox');
   const [lookupTheme, setLookupTheme] = useState('');
@@ -636,6 +636,18 @@ export function App() {
     else reloadSlice();
   }
   const modeLabel = sourceState ? modeNames[sourceState.mode] : '正在读取来源';
+  if (!session && productDemo)
+    return (
+      <main className="empty" role="status">
+        {checking ? (
+          '正在准备演示工作台…'
+        ) : (
+          <>
+            演示资源加载失败。<Button onClick={() => location.reload()}>重新载入</Button>
+          </>
+        )}
+      </main>
+    );
   if (!session)
     return <SignIn checking={checking} pending={loggingIn} error={error} onLogin={login} onDemo={demoLogin} />;
   return (
@@ -646,6 +658,35 @@ export function App() {
       total={counts['全部']}
       mode={modeLabel}
       logout={logout}
+      onTour={async (step) => {
+        if (!demoAPI || !mayLeave()) return;
+        window.clearTimeout(queryTimer.current);
+        if (step === 'review') {
+          const { items } = await api('/feedback', feedbackList);
+          const first = items.find((item) => item.recordId === 'demo-001');
+          if (!first) return;
+          navigate('inbox');
+          setQuery('');
+          setQueryDraft('');
+          setKindFilter('');
+          setStatus(first.status);
+          focusRequest.current = first.id;
+          keepEmpty.current = false;
+          setSelected(first.id);
+          setMobileDetail(true);
+          setPage(0);
+          reloadSlice();
+          detailPane.current?.scrollTo(0, 0);
+        } else {
+          const { demoTarget } = await demoAPI;
+          const id = demoTarget(step);
+          navigate(step);
+          if (step === 'themes') setLookupTheme(id);
+          else setLookupImprovement(id);
+          reloadSlice();
+        }
+        window.scrollTo(0, 0);
+      }}
       navigate={navigate}
       onSpace={(id) => {
         if (mayLeave()) selectSpace(id);
@@ -739,7 +780,7 @@ export function App() {
           返回反馈
         </Button>
       )}
-      {view === 'admin' ? (
+      {PlatformAdmin && view === 'admin' ? (
         <Suspense
           fallback={
             <p className="empty" role="status">
@@ -1033,19 +1074,21 @@ export function App() {
                           <dt>更新时间</dt>
                           <dd>{date(detail.updatedAt)}</dd>
                         </dl>
-                        <div className="danger-group">
-                          <h3>危险操作</h3>
-                          <Button
-                            variant="destructive"
-                            size="sm"
-                            disabled={!session.actor?.capabilities.includes('govern') || sourceBusy}
-                            onClick={removeFeedback}
-                          >
-                            <Trash2 className="icon" aria-hidden="true" />
-                            清除此反馈
-                          </Button>
-                          <p className="muted">不会写回来源系统。</p>
-                        </div>
+                        {!productDemo && (
+                          <div className="danger-group">
+                            <h3>危险操作</h3>
+                            <Button
+                              variant="destructive"
+                              size="sm"
+                              disabled={!session.actor?.capabilities.includes('govern') || sourceBusy}
+                              onClick={removeFeedback}
+                            >
+                              <Trash2 className="icon" aria-hidden="true" />
+                              清除此反馈
+                            </Button>
+                            <p className="muted">不会写回来源系统。</p>
+                          </div>
+                        )}
                       </div>
                     </details>
                   </>

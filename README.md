@@ -2,13 +2,17 @@
 
 一个可自托管的客户反馈工作台。用户的一句话里可能藏着几个问题。听谏把每项诉求连回原文，再跟踪谁接手了改进、交付是否通过验收，以及用户的问题有没有解决。
 
+**[在线体验 · 产品负责人 ↗](https://felixlyfe.github.io/tingjian-public/)**　无需登录。打开右上角的 **演示指南**，可以直接跳到反馈复核、交付验收或原文追溯。
+
+在线版使用合成反馈和预设 AI 建议。修改仅保存在当前标签页，点 **重置演示** 可恢复初始数据。请勿输入真实客户信息。
+
 **React 19 · TypeScript · Fastify · PostgreSQL · Drizzle ORM · Zod**
 
 ![收件箱中，离线编辑的反馈被拆成两项建议，紫色高亮标出各自的原文依据](docs/screenshots/inbox.png)
 
 ## 本地演示
 
-使用 Node.js 24 和 npm，以普通用户身份运行。
+使用 Node.js 24 和 npm，以普通用户身份运行。下方命令会启动完整的本地服务，支持切换角色。仅需构建 GitHub Pages 静态演示时，安装依赖后运行 `npm run build:pages`，产物位于 `dist/pages/`。
 
 ```sh
 npm ci
@@ -47,7 +51,7 @@ npm run demo
 
 </details>
 
-演示使用[合成样例与预设建议](examples/demo.json)。模拟服务通过 SSE 返回数据，应用执行结构校验、原文引用检查和人工确认，演示结果不能用于评价模型效果。免密入口仅由[本机演示脚本](scripts/demo-workspace.mjs)注册。按 `Ctrl+C` 退出后，临时 PostgreSQL 数据随之清除。需要保留数据时请按[持久化运行说明](docs/mvp-running.md)配置。
+本地演示使用[合成样例与预设建议](examples/demo.json)。模拟服务通过 SSE 返回数据，应用执行结构校验、原文引用检查和人工确认，演示结果不能用于评价模型效果。免密入口仅由[本机演示脚本](scripts/demo-workspace.mjs)注册。按 `Ctrl+C` 退出后，临时 PostgreSQL 数据随之清除。需要保留数据时请按[持久化运行说明](docs/mvp-running.md)配置。
 
 ## 关键实现
 

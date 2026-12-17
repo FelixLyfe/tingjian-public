@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  ArrowUpRight,
+  BookOpen,
   Building2,
   CheckCheck,
   ChevronDown,
@@ -14,6 +16,7 @@ import {
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
+  RotateCcw,
   Search,
   ShieldCheck,
   UsersRound,
@@ -24,6 +27,7 @@ import type { spaceList } from '../shared/platform';
 import { roleLabels } from '../shared/identity';
 import { FormDialog } from './components/ui/form-dialog';
 import { Landscape } from './Landscape';
+import { productDemo, demoAPI } from './api';
 import { Brand } from './SignIn';
 
 const pages = {
@@ -43,6 +47,7 @@ type ShellProps = {
   navigate: (next: View) => void;
   onSpace: (id: string) => void;
   logout: () => void;
+  onTour?: (step: 'review' | 'themes' | 'improvements') => void;
   items: Feedback[];
   onOpen: (id: string) => void;
   onMove: (delta: number) => void;
@@ -130,6 +135,7 @@ export function Workspace({
   total,
   onSpace,
   logout,
+  onTour,
   items,
   onOpen,
   onMove,
@@ -137,7 +143,7 @@ export function Workspace({
   sync,
   children,
 }: ShellProps) {
-  const [compact, setCompact] = useState(() => localStorage.getItem('tingjian.compact') === '1');
+  const [compact, setCompact] = useState(() => !productDemo && localStorage.getItem('tingjian.compact') === '1');
   const [dialog, setDialog] = useState<'commands' | 'help'>();
   const main = useRef<HTMLElement>(null);
   const actor = session.actor;
@@ -193,6 +199,19 @@ export function Workspace({
     return () => window.removeEventListener('keydown', keydown);
   }, [view, onMove]);
   function spacePicker(mobile = false) {
+    if (productDemo)
+      return (
+        <div className={'space-picker demo-space' + (mobile ? ' mobile-picker' : '')}>
+          {mobile && <span className="phone-logo" aria-hidden="true" />}
+          <span className="space-icon">
+            <Building2 />
+          </span>
+          <span className="space-control">
+            <small>演示空间</small>
+            {mobile ? '产品负责人' : spaceName}
+          </span>
+        </div>
+      );
     return (
       <label className={'space-picker' + (mobile ? ' mobile-picker' : '')}>
         {mobile && <span className="phone-logo" aria-hidden="true" />}
@@ -242,14 +261,25 @@ export function Workspace({
       </nav>
     );
   }
-  const exit = (
+  const exit = productDemo ? (
+    <a
+      href="https://github.com/FelixLyfe/tingjian-public"
+      className="icon-btn sign-out"
+      title="查看 GitHub 源码"
+      aria-label="查看 GitHub 源码"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      <ArrowUpRight />
+    </a>
+  ) : (
     <button type="button" onClick={logout} title="退出登录" aria-label="退出登录" className="icon-btn sign-out">
       <LogOut />
     </button>
   );
   const toggleLabel = compact ? '展开侧栏' : '收起侧栏';
   return (
-    <div className={'workspace-shell' + (compact ? ' compact' : '')}>
+    <div className={'workspace-shell' + (compact ? ' compact' : '') + (productDemo ? ' product-demo' : '')}>
       <aside className="sidebar">
         <div className="sidebar-brand">
           <Brand />
@@ -279,7 +309,9 @@ export function Workspace({
             </span>
             <div className="grow">
               <strong>{account}</strong>
-              <small>{account === role ? session.username : role + ' · ' + session.username}</small>
+              <small>
+                {productDemo ? '演示账号' : account === role ? session.username : role + ' · ' + session.username}
+              </small>
             </div>
             {exit}
           </div>
@@ -294,7 +326,7 @@ export function Workspace({
             aria-label={toggleLabel}
             onClick={() => {
               setCompact(!compact);
-              localStorage.setItem('tingjian.compact', compact ? '0' : '1');
+              if (!productDemo) localStorage.setItem('tingjian.compact', compact ? '0' : '1');
             }}
           >
             {compact ? <PanelLeftOpen /> : <PanelLeftClose />}
@@ -313,9 +345,31 @@ export function Workspace({
             </div>
           )}
           <span className="grow" />
-          {view === 'inbox' && <div className="heading-actions">{sync}</div>}
-          <span className="mode-tag">{mode}</span>
-          {source}
+          {productDemo ? (
+            <>
+              <span className="mode-tag">合成数据 · 模拟 AI</span>
+              <button type="button" className="demo-guide icon-label" onClick={() => setDialog('help')}>
+                <BookOpen className="icon" />
+                演示指南
+              </button>
+              <button
+                type="button"
+                className="demo-reset icon-label"
+                onClick={async () => {
+                  if (window.confirm('恢复初始样例？当前标签页内的演示修改将被清空。')) (await demoAPI)?.resetDemo();
+                }}
+              >
+                <RotateCcw className="icon" />
+                重置演示
+              </button>
+            </>
+          ) : (
+            <>
+              {view === 'inbox' && <div className="heading-actions">{sync}</div>}
+              <span className="mode-tag">{mode}</span>
+              {source}
+            </>
+          )}
           <button className="icon-btn mobile-commands" aria-label="快速前往" onClick={() => setDialog('commands')}>
             <Command />
           </button>
@@ -326,32 +380,64 @@ export function Workspace({
       </main>
       {dialog === 'commands' && <Palette commands={commands} onClose={() => setDialog(undefined)} />}
       {dialog === 'help' && (
-        <FormDialog title="使用指南" onClose={() => setDialog(undefined)}>
+        <FormDialog title={productDemo ? '产品负责人演示' : '使用指南'} onClose={() => setDialog(undefined)}>
           <div className="help">
-            <section>
-              <Inbox />
-              <div>
-                <h3>核对用户反馈</h3>
-                <p>
-                  同步反馈后打开一条记录。点击原文中的彩色片段，查看对应的 AI
-                  建议。产品负责人可以修改后采纳，也可以手动识别诉求。
+            {productDemo ? (
+              <div className="tour">
+                <p className="muted">
+                  使用合成反馈与预设 AI 建议。修改只留在当前标签页，可随时重置。请勿输入真实客户信息。
                 </p>
+                {(
+                  [
+                    ['review', '复核第一条反馈', '点击高亮原文查看依据。确认诉求时选择级别和负责人，再关联问题主题。'],
+                    ['improvements', '验收一次交付', '查看「优先加载缩略图」的交付证据，登记通过或退回的理由。'],
+                    ['themes', '回查用户的问题', '从「移动端图片预览」回到原始反馈。验收通过后，可以安排效果验证。'],
+                  ] as const
+                ).map(([step, title, detail], i) => (
+                  <button
+                    key={step}
+                    onClick={() => {
+                      setDialog(undefined);
+                      onTour?.(step);
+                    }}
+                  >
+                    <span>{i + 1}</span>
+                    <div>
+                      <strong>{title}</strong>
+                      <p>{detail}</p>
+                    </div>
+                    <ArrowUpRight />
+                  </button>
+                ))}
               </div>
-            </section>
-            <section>
-              <UsersRound />
-              <div>
-                <h3>分配责任与归因</h3>
-                <p>为诉求确认分类、级别与负责人，然后关联问题主题。同一条反馈里的不同诉求可以分别处理。</p>
-              </div>
-            </section>
-            <section>
-              <CheckCheck />
-              <div>
-                <h3>验收交付，观察效果</h3>
-                <p>技术负责人确认计划并提交交付证据。产品负责人验收后，再从问题主题中核对用户体验是否改善。</p>
-              </div>
-            </section>
+            ) : (
+              <>
+                <section>
+                  <Inbox />
+                  <div>
+                    <h3>核对用户反馈</h3>
+                    <p>
+                      同步反馈后打开一条记录。点击原文中的彩色片段，查看对应的 AI
+                      建议。产品负责人可以修改后采纳，也可以手动识别诉求。
+                    </p>
+                  </div>
+                </section>
+                <section>
+                  <UsersRound />
+                  <div>
+                    <h3>分配责任与归因</h3>
+                    <p>为诉求确认分类、级别与负责人，然后关联问题主题。同一条反馈里的不同诉求可以分别处理。</p>
+                  </div>
+                </section>
+                <section>
+                  <CheckCheck />
+                  <div>
+                    <h3>验收交付，观察效果</h3>
+                    <p>技术负责人确认计划并提交交付证据。产品负责人验收后，再从问题主题中核对用户体验是否改善。</p>
+                  </div>
+                </section>
+              </>
+            )}
             <div className="shortcuts">
               <span>
                 搜索反馈 <kbd>/</kbd>
