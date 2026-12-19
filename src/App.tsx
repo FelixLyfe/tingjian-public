@@ -16,6 +16,7 @@ import { spaceList } from '../shared/platform';
 import { Workspace } from './Workspace';
 
 import { ThemesWorkspace } from './Themes';
+import { TraceEntry, TraceQueue, TraceDialog } from './TracePanel';
 import { GovernancePanel } from './GovernancePanel';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
@@ -58,6 +59,7 @@ const PlatformAdmin =
     ? null
     : lazy(() => import('./PlatformAdmin').then((m) => ({ default: m.PlatformAdmin })).catch(missingPage));
 export function App() {
+  const [tourTrace, setTourTrace] = useState('');
   const [view, setView] = useState<'inbox' | 'themes' | 'improvements' | 'admin'>('inbox');
   const [lookupTheme, setLookupTheme] = useState('');
   const [lookupImprovement, setLookupImprovement] = useState('');
@@ -661,10 +663,11 @@ export function App() {
       onTour={async (step) => {
         if (!demoAPI || !mayLeave()) return;
         window.clearTimeout(queryTimer.current);
-        if (step === 'review') {
+        if (step === 'review' || step === 'trace') {
           const { items } = await api('/feedback', feedbackList);
           const first = items.find((item) => item.recordId === 'demo-001');
           if (!first) return;
+          if (step === 'trace') setTourTrace(first.id);
           navigate('inbox');
           setQuery('');
           setQueryDraft('');
@@ -975,6 +978,7 @@ export function App() {
               className={`inbox ${mobileDetail ? 'mobile-detail' : ''}`}
             >
               <section className="feedback-list" aria-label="反馈列表">
+                {session.actor?.capabilities.includes('execute') && <TraceQueue />}
                 {loading && !items.length && (
                   <div className="loading-paper" role="status" aria-label="正在读取反馈">
                     <i />
@@ -1037,6 +1041,9 @@ export function App() {
                         </p>
                       )}
                       <GovernancePanel
+                        trace={session.actor?.capabilities.some(c => c === 'execute' || c === 'govern') ? (
+                          <TraceEntry feedback={detail} technical={session.actor.role === 'technical'} />
+                        ) : null}
                         detailVisible={pageVisible && (wideViewport || mobileDetail)}
                         key={`${detail.id}-${detail.revision}-${discard}`}
                         feedback={detail}
@@ -1103,6 +1110,7 @@ export function App() {
           </div>
         </>
       )}
+      {productDemo && tourTrace && <TraceDialog id={tourTrace} onClose={() => setTourTrace('')} />}
     </Workspace>
   );
 }

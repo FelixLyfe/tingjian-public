@@ -80,6 +80,7 @@ function evidenceText(
   return [...pieces, content.slice(end)];
 }
 export function AnalysisPanel({
+  trace,
   manualAction,
   feedback,
   governance,
@@ -91,6 +92,7 @@ export function AnalysisPanel({
   disabled = false,
   canGovern = false,
 }: {
+  trace?: ReactNode;
   manualAction?: ReactNode;
   feedback: Feedback;
   governance?: Governance;
@@ -364,6 +366,7 @@ export function AnalysisPanel({
           </footer>
         )}
       </section>
+      {trace}
       <section className="governance analysis-panel" aria-label="AI 分析建议">
         <div className="row analysis-heading">
           <h3 className="icon-label">

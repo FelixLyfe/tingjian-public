@@ -63,3 +63,9 @@ export const platformAudit = pgTable('platform_audit', {
   reason:text('reason').notNull().default(''),detail:jsonb('detail').notNull().default({}),occurredAt:bigint('occurred_at',{mode:'number'}).notNull(),
 });
 export const platformInitialization = pgTable('platform_initialization',{id:integer('id').primaryKey()},t=>[check('platform_initialization_id_check',sql`${t.id}=1`)]);
+
+export const feedbackTraces = pgTable('feedback_traces', {
+  feedbackId: uuid('feedback_id').primaryKey(),
+  space: text('space').notNull(),
+  report: jsonb('report').$type<import('../shared/trace.js').TraceReport>().notNull(),
+});

@@ -66,7 +66,7 @@ try {
   app = await createApp({
     databaseUrl, managedIdentity: true, accounts: [product, technical], bootstrapAdmin: admin,
     username: product.username, password: product.password, sessionSecret: secret(), secureCookies: false,
-    space: 'workspace', spaceName: '文档 · 模拟 AI',
+    demoTraceSpace: 'workspace', space: 'workspace', spaceName: '文档 · 模拟 AI',
     modelSettings: {
       DATABASE_URL: databaseUrl, MODEL_ID: 'demo-sse', MODEL_BASE_URL: base + '/v1', MODEL_API_KEY: apiKey,
       MODEL_TERMS_CONFIRMED: 'true', MODEL_BILLING_MODE: 'provider_quota',

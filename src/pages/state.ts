@@ -1,3 +1,4 @@
+import { traceReport } from '../../shared/trace';
 import { z } from 'zod';
 import samples from '../../shared/demo.json';
 import { feedbackView, type Feedback } from '../../shared/contracts';
@@ -12,7 +13,7 @@ export const actor = { ...product, role: 'product' as const, capabilities: roleC
 export const space = { id: 'sample', name: '文档协作', enabled: true };
 export const workspace = z.object({
   started: z.number(),
-  records: z.array(z.object({ row: feedbackView, governance: governanceView, analysisId: z.string().uuid() })),
+  records: z.array(z.object({ row: feedbackView, governance: governanceView, trace: traceReport.optional(), analysisId: z.string().uuid() })),
   themes: z.array(themeRecord),
   improvements: z.array(improvementView),
 });

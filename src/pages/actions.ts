@@ -1,3 +1,4 @@
+import { demoTrace } from './trace';
 import type { z } from 'zod';
 import { confirmAnalysis } from '../../shared/analysis';
 import { demandInput, saveDemand } from '../../shared/governance';
@@ -270,6 +271,7 @@ export function write(db: State, path: string, body: unknown) {
   if (resource === 'improvements' && endpoint === 'verification') return verifyImprovement(db, id, body);
   const entry = db.records.find((r) => r.row.id === id);
   if (resource === 'feedback' && entry) {
+    if (endpoint === 'trace') return demoTrace(entry, body);
     if (endpoint === 'attribution') return attribute(db, entry, attributionInput.parse(body));
     if (endpoint === 'governance' || endpoint === 'analysis/confirm')
       return reviewFeedback(entry, endpoint === 'governance', body);

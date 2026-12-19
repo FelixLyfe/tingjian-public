@@ -2,7 +2,7 @@ import { createHmac } from 'node:crypto';
 import { and, eq } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { FeedbackInput } from '../shared/contracts.js';
-import { analyses, deletedFeedback, feedback, feedbackGovernance, improvements, sourceState, themes } from './schema.js';
+import { analyses, deletedFeedback, feedback, feedbackGovernance, feedbackTraces, improvements, sourceState, themes } from './schema.js';
 import { summarize } from './governance.js';
 import type { Source } from './source.js';
 
@@ -29,6 +29,7 @@ export function sourceEvidence(tx: Transaction, control: Control, sourceId: stri
     const leftJudgment = previous.status === '待归因' || previous.status === '已归因';
     await tx.update(feedback).set({ ...incoming, mode, revision, needsReview: previous.needsReview || leftJudgment || !!saved })
       .where(and(eq(feedback.space, space), eq(feedback.id, previous.id)));
+    await tx.delete(feedbackTraces).where(eq(feedbackTraces.feedbackId, previous.id));
     await tx.delete(analyses).where(eq(analyses.feedbackId, previous.id));
     await invalidateGovernance(tx, previous.id, revision);
     await revokeThemeEvidence(tx, space, previous.id, false);
@@ -40,6 +41,7 @@ export function sourceEvidence(tx: Transaction, control: Control, sourceId: stri
     // Also remember deletions that arrive before their source record.
     await tx.insert(deletedFeedback).values({ space, identityHash: identityHash(identity), deletedAt: Date.now(), expiresAt: control.expiresAt }).onConflictDoNothing();
     if (!existing) return;
+    await tx.delete(feedbackTraces).where(eq(feedbackTraces.feedbackId, existing.id));
     await tx.delete(analyses).where(eq(analyses.feedbackId, existing.id));
     await revokeThemeEvidence(tx, space, existing.id, true);
     await tx.delete(feedbackGovernance).where(eq(feedbackGovernance.feedbackId, existing.id));
@@ -47,6 +49,7 @@ export function sourceEvidence(tx: Transaction, control: Control, sourceId: stri
   }
 
   async function clear() {
+    await tx.delete(feedbackTraces).where(eq(feedbackTraces.space, space));
     await tx.delete(analyses).where(eq(analyses.space, space));
     await tx.delete(improvements).where(eq(improvements.space, space));
     await tx.delete(themes).where(eq(themes.space, space));

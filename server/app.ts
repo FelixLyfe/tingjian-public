@@ -1,3 +1,4 @@
+import { traceService } from './trace.js';
 import { platformService } from './platform.js';
 import { roleTransitionReport } from './role-transition.js';
 import { outcomeService } from './outcomes.js';
@@ -187,6 +188,13 @@ export async function createApp(startup: StartupConfig, source: Source = synthet
     if (token.value) sessions.delete(token.value);
     return reply.clearCookie('session', { path: '/' }).send(okResult.parse({ ok: true }));
   });
+
+  const traceParams = z.object({ id: z.string().uuid() });
+  app.get('/api/traces/pending', async request => traceService(db, actorConfig(request)).pending());
+  app.get('/api/feedback/:id/trace', async request =>
+    traceService(db, actorConfig(request)).read(traceParams.parse(request.params).id));
+  app.post('/api/feedback/:id/trace', async request =>
+    traceService(db, actorConfig(request)).change(traceParams.parse(request.params).id, request.body));
 
   app.post('/api/feedback/:id/analysis/confirm', async request => services(request).governance.confirm(z.object({ id: z.string().uuid() }).parse(request.params).id, request.body));
   app.get('/api/feedback/:id/analysis', async request => analysisFor(request).read(z.object({ id: z.string().uuid() }).parse(request.params).id));

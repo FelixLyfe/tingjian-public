@@ -1,3 +1,4 @@
+import { demoTrace } from './trace';
 import './demo.css';
 import { z } from 'zod';
 import { feedbackQuery, feedbackPageSize } from '../../shared/contracts';
@@ -88,6 +89,7 @@ function read(db: State, path: string) {
   const [, resource, id, part] = endpoint.split('/');
   const entry = db.records.find((r) => r.row.id === id);
   if (resource === 'feedback' && entry) {
+    if (part === 'trace') return demoTrace(entry);
     if (part === 'analysis') return suggestion(entry);
     if (part === 'governance') return entry.governance;
     if (part === 'outcome') return outcome(db, entry);

@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { traceView } from '../shared/trace';
 import { analysisView } from '../shared/analysis';
 import { feedbackList, sessionView } from '../shared/contracts';
 import { governanceView } from '../shared/governance';
@@ -136,4 +137,31 @@ test('delivery acceptance alone cannot resolve a user problem', () => {
   expect(current.status).toBe('待验证');
   request(path, themeView, post({ version: current.version, action: 'conclude', ...result }));
   expect(outcome().complete).toBe(true);
+});
+
+test('Pages analyzes synthetic source and simulates a handoff without granting technical permissions', () => {
+  const { request, reopen } = tab();
+  const [first] = request('/feedback', feedbackList).items;
+  const path = `/feedback/${first.id}/trace`;
+  const { repositories } = request(path, traceView);
+  expect(repositories).toMatchObject([{ sample: true }]);
+  const input = { revision: first.revision, version: 0, action: 'analyze', repositoryId: repositories[0].id };
+  const { report } = request(path, traceView, post(input));
+  expect(report?.evidence[0].snippet).toContain('!navigator.onLine');
+  expect(report?.status).toBe('草稿');
+  const submit = post({ revision: first.revision, version: 1, action: 'submit', note: '请检查断网时的本地保存。' });
+  expect(request(path, traceView, submit).report?.status).toBe('待研发复核');
+  expect(reopen()(path, traceView, submit).report?.history).toHaveLength(2);
+  expect(() =>
+    request(
+      path,
+      traceView,
+      post({ action: 'review', revision: first.revision, version: 2, decision: 'confirm', note: '已复现' }),
+    ),
+  ).toThrow();
+  expect(tab().request('/feedback', feedbackList).counts.待处理).toBe(5);
+  const missing = request('/feedback', feedbackList).items.find((row) => row.recordId === 'demo-006')!;
+  const other = `/feedback/${missing.id}/trace`;
+  expect(request(other, traceView, post(input)).report?.status).toBe('依据不足');
+  expect(() => request(other, traceView, submit)).toThrow('缺少可复核的代码依据');
 });

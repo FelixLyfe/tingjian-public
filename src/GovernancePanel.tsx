@@ -35,11 +35,13 @@ export function GovernancePanel({
   feedback,
   onSaved,
   onDirty,
+  trace,
   detailVisible,
   onTheme,
   onImprovement,
 }: {
   feedback: Feedback;
+  trace?: React.ReactNode;
   detailVisible: boolean;
   onSaved: () => void;
   onDirty: (dirty: boolean) => void;
@@ -433,6 +435,7 @@ export function GovernancePanel({
   return (
     <>
       <AnalysisPanel
+        trace={trace}
         manualAction={value && !value.demands.length ? identifyDemand : null}
         feedback={feedback}
         visible={detailVisible}
