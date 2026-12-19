@@ -114,6 +114,18 @@
   background: var(--soft);
   color: var(--deep);
 }
+.trace-help strong {
+  color: inherit;
+}
+.trace-help p:last-child {
+  margin-top: 4px;
+  color: var(--text);
+}
+.trace-progress {
+  margin-right: auto;
+  font-size: 13px;
+  color: var(--deep);
+}
 .trace-caution {
   background: #fff4e4;
   color: #8c5019;
@@ -166,6 +178,91 @@
 }
 .trace-hypothesis h3 {
   color: var(--deep);
+}
+.trace-investigation {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  font-size: 13px;
+}
+.trace-investigation > * + *,
+.trace-calls li + li,
+.trace-changes details + details {
+  border-top: 1px solid var(--line);
+}
+.trace-investigation :is(.icon-disclosure, .icon-label) {
+  display: flex;
+  padding: 10px 14px;
+  gap: 8px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.trace-investigation .lucide {
+  color: var(--deep);
+  width: 16px;
+}
+.trace-investigation summary:hover,
+.trace-investigation details[open] > summary {
+  background: var(--wash);
+}
+.trace-investigation small,
+.trace-changes summary svg {
+  margin-left: auto;
+}
+.trace-investigation small,
+.trace-investigation code {
+  font-size: 12px;
+  font-weight: 400;
+}
+.trace-investigation small,
+.trace-steps li span,
+.trace-calls div code,
+.trace-changes summary code {
+  color: var(--text);
+  display: block;
+}
+.trace-investigation > details > :is(ol, div) {
+  margin: 0 14px;
+  padding: 6px 0;
+}
+.trace-steps li {
+  display: grid;
+  grid-template-columns: 7em minmax(0, 1fr) auto;
+  gap: 8px;
+  padding-block: 5px;
+  font-size: 12px;
+}
+.trace-calls li {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 8px 14px;
+  padding: 10px 0;
+  align-items: center;
+}
+.trace-calls li > code {
+  grid-column: 1 / -1;
+  padding: 6px 10px;
+  color: var(--deep);
+  background: var(--soft);
+  border-radius: 5px;
+  white-space: pre-wrap;
+}
+.trace-changes .trace-diff {
+  margin: 8px 0;
+}
+.trace-diff pre code > span {
+  padding-left: 12px;
+  min-height: 1.85em;
+}
+.trace-diff pre [data-sign='+'] {
+  color: #a3f4cf;
+  background: #175148;
+}
+.trace-diff pre [data-sign='-'] {
+  color: #ffd1c5;
+  background: #543c45;
+}
+.trace-diff pre [data-sign='@'] {
+  color: #9dd6ff;
 }
 .trace-evidence p,
 .trace-log p,
@@ -247,6 +344,24 @@
   min-height: 66px;
 }
 @media (max-width: 620px) {
+  .trace-calls li {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+  }
+  .trace-calls li svg {
+    transform: rotate(90deg);
+  }
+  .trace-steps li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0;
+  }
+  .trace-steps code {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .trace-progress {
+    flex-basis: 100%;
+  }
   .trace-launch {
     margin-bottom: 12px;
     gap: 8px;

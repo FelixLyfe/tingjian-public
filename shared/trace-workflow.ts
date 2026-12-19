@@ -38,13 +38,16 @@ export function advanceTrace(
   input: TraceAction,
   actor: TraceActor,
   snapshot?: TraceSnapshot,
+  analysis?: ReturnType<typeof findings.parse>,
 ): TraceReport {
   if (!checkTrace(view, input, actor)) return view.report!;
   let report: TraceReport;
   if (input.action === 'analyze') {
     if (!snapshot) throw new TraceConflict('无法读取仓库。');
     const repository = view.repositories.find((r) => r.id === input.repositoryId)!;
-    const result = findings.parse(analyzeTrace(view.feedback, snapshot.files, input.focus));
+    if (repository.engine === 'model' && analysis?.agent?.mode !== 'model')
+      throw new TraceConflict('模型未返回可核实的分析。');
+    const result = findings.parse(analysis ?? analyzeTrace(view.feedback, snapshot.files, input.focus));
     // Only publish evidence that can be read back at these exact source coordinates.
     for (const e of result.evidence) {
       const file = snapshot.files.find((f) => f.path === e.path);
@@ -52,6 +55,7 @@ export function advanceTrace(
       if (
         !lines ||
         e.end > lines.length ||
+        e.matchedLines.some((n) => n < e.start || n > e.end) ||
         e.end < e.start ||
         e.end - e.start >= 10 ||
         lines.slice(e.start - 1, e.end).join('\n') !== e.snippet

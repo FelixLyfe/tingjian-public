@@ -14,7 +14,13 @@ const unavailable = () =>
   new OperationError(503, '无法读取业务仓库，请检查本机 Git、仓库根目录、HEAD 提交和读取权限。');
 
 // Read objects directly. Do not inherit Git overrides, invoke filters, fetch missing objects or read the worktree.
-async function git(root: string, args: string[], maxBuffer: number, input?: string): Promise<Buffer> {
+async function git(
+  root: string,
+  args: string[],
+  maxBuffer: number,
+  input?: string,
+  signal?: AbortSignal,
+): Promise<Buffer> {
   if (!isAbsolute(root) || root.startsWith('//') || root.startsWith('\\\\')) throw unavailable();
   try {
     const command = run(
@@ -35,6 +41,7 @@ async function git(root: string, args: string[], maxBuffer: number, input?: stri
       {
         encoding: 'buffer',
         timeout: 5000,
+        signal,
         killSignal: 'SIGKILL',
         maxBuffer,
         windowsHide: true,
@@ -54,16 +61,19 @@ async function git(root: string, args: string[], maxBuffer: number, input?: stri
     command.child.stdin?.on('error', () => {}).end(input);
     return (await command).stdout;
   } catch {
+    signal?.throwIfAborted();
     // stderr and native spawn errors may contain local paths and configuration.
     throw unavailable();
   }
 }
 
-export async function traceHead(root: string): Promise<string> {
+export async function traceHead(root: string, signal?: AbortSignal): Promise<string> {
   const result = await git(
     root,
     ['rev-parse', '--is-inside-work-tree', '--show-prefix', '--verify', 'HEAD^{commit}'],
     16 * 1024,
+    undefined,
+    signal,
   );
   // Only the repository root has an empty prefix. Do not silently ascend to a parent project.
   const match = /^true\n\n([a-f0-9]{40}|[a-f0-9]{64})\n$/.exec(result.toString());
@@ -82,6 +92,7 @@ const credential =
   /(?:pass(?:word|wd)|secret|token|api[_-]?key|access[_-]?key|private[_-]?key|authorization|credentials?)['"]?\s*[:=]/i;
 const sensitive =
   /BEGIN [\w ]*PRIVATE KEY|(?:bearer|basic)\s+\S+|:\/\/[^/\s]+@|(?:gh[pousr]_|github_pat_|sk-)[\w-]{10,}|[A-Za-z0-9_+/=-]{48,}|\/(?:Users|home)\/|[a-z]:\\Users\\/i;
+const localPath = /(?:^|[^\w./-])\/(?:private|tmp|etc|mnt|opt|root|srv|var|Volumes|workspace)\/|[A-Za-z]:[\\/](?!\/)|\\\\[\w.-]+\\/i;
 
 function readable(bytes: Buffer) {
   let text: string;
@@ -90,12 +101,32 @@ function readable(bytes: Buffer) {
   } catch {
     return;
   }
-  if (unsafeText.test(text) || /(?:@generated|code generated .*do not edit)/i.test(text)) return;
+  if (localPath.test(text) || unsafeText.test(text) || /(?:@generated|code generated .*do not edit)/i.test(text)) return;
   // Skip the entire file, including multi-line values. Never move line numbers by deleting individual lines.
   for (const line of text.split('\n')) {
     if (line.length > 1200 || credential.test(line) || sensitive.test(line) || containsSensitiveText(line)) return;
   }
   return text;
+}
+
+export function isSafeTraceText(value: string): boolean {
+  return readable(Buffer.from(value)) !== undefined;
+}
+
+function allowedPath(path: string) {
+  return (
+    path.length <= 240 &&
+    !isAbsolute(path) &&
+    !/[\\\t\r\n\ufffd]/.test(path) &&
+    !unsafeText.test(path) &&
+    !localPath.test(path) &&
+    source.test(path) &&
+    !ignoredDirectory.test(path) &&
+    !excluded.test(path) &&
+    !sensitive.test(path) &&
+    !credential.test(path) &&
+    !containsSensitiveText(path)
+  );
 }
 
 export async function readTraceRepository(root: string, focus = ''): Promise<TraceSnapshot> {
@@ -115,16 +146,7 @@ export async function readTraceRepository(root: string, focus = ''): Promise<Tra
     const entry = /^100(?:644|755) blob ([a-f0-9]{40}|[a-f0-9]{64}) +(\d+)\t(.+)$/.exec(row);
     if (!entry) continue;
     const [, id, length, path] = entry;
-    if (
-      path.length > 240 ||
-      /[\\\t\ufffd]/.test(path) ||
-      unsafeText.test(path) ||
-      !source.test(path) ||
-      ignoredDirectory.test(path) ||
-      excluded.test(path) ||
-      containsSensitiveText(path)
-    )
-      continue;
+    if (!allowedPath(path)) continue;
     const size = Number(length);
     if (!size) continue;
     if (size > maxFileBytes) {
@@ -145,7 +167,11 @@ export async function readTraceRepository(root: string, focus = ''): Promise<Tra
     remaining -= file.size;
     selected.push(file);
   }
-  truncated ||= selected.length < candidates.length;
+  const files = await readBlobs(root, selected);
+  return { revision, files, truncated: truncated || files.length < candidates.length };
+}
+
+async function readBlobs(root: string, selected: { path: string; id: string; size: number }[], signal?: AbortSignal) {
   const files: Array<{ path: string; content: string }> = [];
   if (selected.length) {
     // Batch keys are validated object IDs, never paths, expressions or search terms.
@@ -154,6 +180,7 @@ export async function readTraceRepository(root: string, focus = ''): Promise<Tra
       ['cat-file', '--batch'],
       maxBytes + maxFiles * 128,
       selected.map((f) => f.id + '\n').join(''),
+      signal,
     );
     let offset = 0;
     for (const { id, path, size } of selected) {
@@ -163,8 +190,98 @@ export async function readTraceRepository(root: string, focus = ''): Promise<Tra
       if (batch[offset++] !== 10) throw unavailable();
       const content = readable(batch.subarray(end + 1, end + 1 + size));
       if (content) files.push({ path, content });
-      else truncated = true;
     }
   }
-  return { revision, files, truncated };
+  return files;
+}
+
+const objectId = /^(?:[a-f0-9]{40}|[a-f0-9]{64})$/;
+
+export async function readTraceHistory(root: string, snapshot: TraceSnapshot, path: string, signal?: AbortSignal) {
+  if (!objectId.test(snapshot.revision) || !allowedPath(path) || !snapshot.files.some((f) => f.path === path))
+    throw new OperationError(400, '只能查看当前代码快照中已收录文件的历史。');
+
+  // Check the configured root, but never resolve the history against a newer HEAD.
+  await traceHead(root, signal);
+  const options = [
+    '--no-ext-diff',
+    '--no-textconv',
+    '--no-color',
+    '--no-renames',
+    '--no-notes',
+    '--no-show-signature',
+    '--no-decorate',
+    '--first-parent',
+    '--root',
+  ];
+  const log = await git(
+    root,
+    [
+      '--literal-pathspecs',
+      'log',
+      ...options,
+      '--no-abbrev',
+      '--raw',
+      '-z',
+      '-3',
+      '--format=%H%x00%cI%x00%s',
+      snapshot.revision,
+      '--',
+      path,
+    ],
+    64 * 1024,
+    undefined,
+    signal,
+  );
+  const fields = log.toString().split('\0');
+  const changes = [];
+  const ids = new Set<string>();
+  for (let i = 0; i + 4 < fields.length && changes.length < 3; i += 5) {
+    const [commit, timestamp, title, raw, name] = fields.slice(i, i + 5);
+    const match = /^\n:(000000|100644|100755) 100(?:644|755) ([a-f0-9]+) ([a-f0-9]+) ([AM])$/.exec(raw);
+    if (!match || name !== path || !objectId.test(commit) || !objectId.test(match[2]) || !objectId.test(match[3]))
+      break;
+    const added = match[4] === 'A';
+    const before = added ? '' : match[2];
+    const after = match[3];
+    if (before) ids.add(before);
+    ids.add(after);
+    const time = Date.parse(timestamp);
+    if (!Number.isFinite(time)) throw unavailable();
+    const date = new Date(time).toISOString();
+    const subject = title.trim() && isSafeTraceText(title) ? title.trim().slice(0, 140) : '已隐藏提交说明';
+    changes.push({ commit, date, subject, before, after });
+    if (added) break; // Do not cross a deletion and later re-use of this name.
+  }
+  if (!ids.size) return [];
+
+  // Screen both complete versions before diffing. Deleted secrets and unchanged context matter too.
+  const sizes = await git(root, ['cat-file', '--batch-check'], 2048, [...ids].join('\n') + '\n', signal);
+  const selected = [];
+  for (const row of sizes.toString().split('\n')) {
+    const [id, type, length] = row.split(' ');
+    const size = Number(length);
+    if (ids.has(id) && type === 'blob' && size > 0 && size <= maxFileBytes) selected.push({ id, size, path: id });
+  }
+  const safe = new Set<string>();
+  for (const file of await readBlobs(root, selected, signal)) {
+    if (!localPath.test(file.content)) safe.add(file.path);
+  }
+  const result = [];
+  for (const { commit, date, subject, before, after } of changes) {
+    if (!safe.has(after) || (before && !safe.has(before))) continue;
+    const diff = await git(
+      root,
+      ['--literal-pathspecs', 'show', ...options, '--format=', '-U1', commit, '--', path],
+      maxFileBytes * 6,
+      undefined,
+      signal,
+    );
+    const text = diff.toString();
+    const start = text.indexOf('\n@@ ');
+    if (start < 0) continue;
+    const patch = text.slice(start + 1, start + 1201).replace(/\n$/, '');
+    result.push({ commit, path, date, subject, patch });
+  }
+  return result;
 }

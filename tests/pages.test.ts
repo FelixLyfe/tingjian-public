@@ -149,6 +149,10 @@ test('Pages analyzes synthetic source and simulates a handoff without granting t
   const { report } = request(path, traceView, post(input));
   expect(report?.evidence[0].snippet).toContain('!navigator.onLine');
   expect(report?.status).toBe('草稿');
+  expect(report?.agent?.mode).toBe('demo');
+  expect(report?.agent?.steps.map(s => s.tool)).toEqual(expect.arrayContaining(['search', 'read', 'calls', 'history']));
+  expect(report?.agent?.calls.map(c => c.caller)).toEqual(expect.arrayContaining(['editNote', 'handleEdit']));
+  expect(report?.agent?.changes[0]).toMatchObject({commit: 'sample-saveDraft', path: report?.evidence[0].path});
   const submit = post({ revision: first.revision, version: 1, action: 'submit', note: '请检查断网时的本地保存。' });
   expect(request(path, traceView, submit).report?.status).toBe('待研发复核');
   expect(reopen()(path, traceView, submit).report?.history).toHaveLength(2);

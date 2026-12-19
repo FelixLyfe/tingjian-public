@@ -193,8 +193,24 @@ export async function createApp(startup: StartupConfig, source: Source = synthet
   app.get('/api/traces/pending', async request => traceService(db, actorConfig(request)).pending());
   app.get('/api/feedback/:id/trace', async request =>
     traceService(db, actorConfig(request)).read(traceParams.parse(request.params).id));
-  app.post('/api/feedback/:id/trace', async request =>
-    traceService(db, actorConfig(request)).change(traceParams.parse(request.params).id, request.body));
+  app.post('/api/feedback/:id/trace', async (request,reply) => {
+    const service = traceService(db, actorConfig(request));
+    const id = traceParams.parse(request.params).id;
+    const body = request.body as { action?: string; engine?: string } | null;
+    if (body?.action !== 'analyze' || body.engine !== 'model') return service.change(id, request.body);
+    const assertAccess = assertAnalysisAccess(request);
+    const controller = new AbortController();
+    const cancel = () => { if (!reply.raw.writableEnded) controller.abort(); };
+    request.raw.on('aborted', cancel);
+    reply.raw.on('close', cancel);
+    try {
+      await releaseAuthorization(request);
+      return await service.change(id, request.body, controller.signal, assertAccess);
+    } finally {
+      request.raw.off('aborted', cancel);
+      reply.raw.off('close', cancel);
+    }
+  });
 
   app.post('/api/feedback/:id/analysis/confirm', async request => services(request).governance.confirm(z.object({ id: z.string().uuid() }).parse(request.params).id, request.body));
   app.get('/api/feedback/:id/analysis', async request => analysisFor(request).read(z.object({ id: z.string().uuid() }).parse(request.params).id));

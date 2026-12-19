@@ -6,6 +6,8 @@
 
 默认 `local_budget` 模式需要配置最多调用次数、输入与输出的每百万 token 美元单价以及美元预算。由服务方管理额度时，可设 `MODEL_BILLING_MODE=provider_quota`。两种模式的完整配置项见 [.env.example](../.env.example)。
 
+[代码溯源 Agent](mvp-running.md#业务代码仓库)需要对仓库单独设置 `allowModel`，由产品负责人手动发起。每轮调用都会占用相同空间的额度，分析可能发送部分源码和提交历史。代码排查和查看详情时的自动诉求分析分别触发。
+
 ## 验证连通性
 
 ```sh

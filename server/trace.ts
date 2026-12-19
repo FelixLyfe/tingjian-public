@@ -8,8 +8,10 @@ import {
   traceQueue,
   type TraceView,
   type TraceSnapshot,
+  type TraceReport,
 } from '../shared/trace.js';
-import { sampleFiles } from '../shared/trace-sample.js';
+import { sampleInvestigation, sampleSnapshot } from '../shared/trace-sample.js';
+import { traceRun } from './trace-run.js';
 import { advanceTrace, checkTrace, TraceConflict } from '../shared/trace-workflow.js';
 import { readTraceRepository, traceHead } from './trace-repository.js';
 import { feedback, feedbackTraces, sourceState } from './schema.js';
@@ -28,7 +30,14 @@ export function traceService(db: NodePgDatabase, config: AppConfig) {
   const actor = { id: member.id, name: member.name, role } as const;
   const sources = (config.traceRepositories ?? []).filter((r) => r.space === space);
   const repositories =
-    config.demoTraceSpace === space ? [sampleRepository] : sources.map(({ id, name }) => ({ id, name, sample: false }));
+    config.demoTraceSpace === space
+      ? [sampleRepository]
+      : sources.map(({ id, name, allowModel }) => ({
+          id,
+          name,
+          sample: false,
+          engine: allowModel ? 'model' : 'rules',
+        }));
   const linked = and(eq(feedbackTraces.feedbackId, feedback.id), eq(feedbackTraces.space, feedback.space));
   const where = (id: string) => and(eq(feedback.id, id), eq(feedback.space, space));
   async function head(repositoryId: string) {
@@ -75,7 +84,12 @@ export function traceService(db: NodePgDatabase, config: AppConfig) {
         .sort((a, b) => a.at - b.at),
     });
   }
-  async function change(id: string, body: unknown) {
+  async function change(
+    id: string,
+    body: unknown,
+    signal = new AbortController().signal,
+    assertAccess?: () => Promise<void>,
+  ) {
     const input = traceAction.parse(body);
     requireCapability(config, input.action === 'review' ? 'execute' : 'govern');
     if (containsSensitiveText(input.action === 'analyze' ? input.focus : input.note))
@@ -83,20 +97,32 @@ export function traceService(db: NodePgDatabase, config: AppConfig) {
     if (input.action === 'analyze' && !repositories.some((r) => r.id === input.repositoryId))
       throw new OperationError(403, '当前空间未授权该仓库。');
     const view = await read(id);
+    let run: ReturnType<typeof traceRun> | undefined;
     try {
       if (!checkTrace(view, input, actor)) return view;
       let snapshot: TraceSnapshot | undefined;
+      let analysis: Pick<TraceReport, 'hypothesis' | 'suggestion' | 'verification' | 'evidence' | 'agent'> | undefined;
       if (input.action === 'analyze') {
         const repo = sources.find((r) => r.id === input.repositoryId);
-        snapshot =
-          config.demoTraceSpace === space
-            ? { revision: sampleRevision, files: sampleFiles, truncated: false }
-            : await readTraceRepository(
-                repo!.root,
-                input.focus + ' ' + view.feedback.category + ' ' + view.feedback.content,
-              );
+        const selected = view.repositories.find((r) => r.id === input.repositoryId)!;
+        if ((input.engine ?? (selected.sample ? 'demo' : 'rules')) !== selected.engine)
+          throw new TraceConflict('分析方式已变化，请重新打开并确认。');
+        if (selected.sample) {
+          snapshot = sampleSnapshot;
+          analysis = sampleInvestigation(view.feedback, input.focus);
+        } else {
+          snapshot = await readTraceRepository(
+            repo!.root,
+            input.focus + ' ' + view.feedback.category + ' ' + view.feedback.content,
+          );
+          if (selected.engine === 'model') {
+            if (!repo?.allowModel || !assertAccess) throw new OperationError(403, '未获准分析该仓库。');
+            run = traceRun(db, config, view, repo.root, snapshot, signal, assertAccess);
+            analysis = await run.analyze(input.focus);
+          }
+        }
       }
-      const report = advanceTrace(view, input, actor, snapshot);
+      const report = advanceTrace(view, input, actor, snapshot, analysis);
       if (
         !(input.action === 'review' && input.decision === 'return') &&
         (await head(report.repository.id)) !== report.commit
@@ -104,7 +130,9 @@ export function traceService(db: NodePgDatabase, config: AppConfig) {
         throw new TraceConflict('仓库版本已变化或不可用，请重新分析。');
       // Keep Git I/O and analysis outside the source lock. Recheck after both before publishing evidence.
       return await db.transaction(async (tx) => {
-        const [control] = await tx.select().from(sourceState).where(eq(sourceState.space, space)).for('update');
+        const control = run
+          ? (await run.check(tx)).source
+          : (await tx.select().from(sourceState).where(eq(sourceState.space, space)).for('update'))[0];
         if (!control || (control.expiresAt !== null && control.expiresAt <= Date.now()))
           throw new OperationError(410, '数据许可已到期。');
         const [current] = await tx
@@ -129,6 +157,8 @@ export function traceService(db: NodePgDatabase, config: AppConfig) {
     } catch (error) {
       if (error instanceof TraceConflict) throw new OperationError(409, error.message);
       throw error;
+    } finally {
+      await run?.close();
     }
   }
   return { read, change, pending };

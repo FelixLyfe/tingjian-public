@@ -46,13 +46,17 @@ export interface CompletionSettings {
 
 /** Chat Completions transport. Input scope, quota and deadline belong to the caller. */
 export async function complete(settings: CompletionSettings, system: string, content: string, maxTokens: number, signal: AbortSignal) {
+  return completeContext(settings, system, { feedback: content }, maxTokens, signal);
+}
+
+export async function completeContext(settings: CompletionSettings, system: string, context: unknown, maxTokens: number, signal: AbortSignal) {
   if (!validModelEndpoint(settings.MODEL_BASE_URL)) throw new ModelServiceError();
   const response = await fetch(`${settings.MODEL_BASE_URL.replace(/\/$/, '')}/chat/completions`, {
     method: 'POST', redirect: 'error', signal,
     headers: { Authorization: `Bearer ${settings.MODEL_API_KEY}`, 'Content-Type': 'application/json',
       Accept: 'text/event-stream, application/json', 'x-request-id': randomUUID() },
     body: JSON.stringify({ model: settings.MODEL_ID, stream: settings.MODEL_STREAM !== 'false', store: false,
-      max_tokens: maxTokens, messages: [{ role: 'system', content: system }, { role: 'user', content: JSON.stringify({ feedback: content }) }] }),
+      max_tokens: maxTokens, messages: [{ role: 'system', content: system }, { role: 'user', content: JSON.stringify(context) }] }),
   });
   if (!response.ok || !response.body) {
     await response.body?.cancel();

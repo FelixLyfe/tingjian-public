@@ -5,8 +5,8 @@ import { probeSettings, type ProbeSettings } from './model.js';
 import { newSpace } from '../shared/platform.js';
 import { z } from 'zod';
 
-const traceRepositories = z.array(repositoryInfo.omit({ sample: true }).extend({
-  space: newSpace.shape.id, root: z.string().refine(isAbsolute),
+const traceRepositories = z.array(repositoryInfo.omit({ sample: true, engine: true }).extend({
+  space: newSpace.shape.id, allowModel: z.boolean().optional(), root: z.string().refine(isAbsolute),
 }).strict()).max(64).refine(repos => new Set(repos.map(r => JSON.stringify([r.space, r.id]))).size === repos.length);
 
 function configuredRepositories() {

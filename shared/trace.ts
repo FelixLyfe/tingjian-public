@@ -2,13 +2,15 @@ import { z } from 'zod';
 import { feedbackView } from './contracts.js';
 
 const repositoryId = z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/);
+const engine = z.enum(['model', 'demo', 'rules']);
 export const repositoryInfo = z.object({
   id: repositoryId,
   name: z.string().trim().min(1).max(80),
   sample: z.boolean(),
+  engine: engine.optional(),
 });
-export const sampleRepository = { id: 'document-app', name: '文档协作应用', sample: true };
-export const sampleRevision = 'sample-v1';
+export const sampleRepository = { id: 'document-app', name: '文档协作应用', sample: true, engine: 'demo' as const };
+export const sampleRevision = 'sample-v2';
 export const traceFeedback = feedbackView.pick({
   id: true,
   recordId: true,
@@ -24,12 +26,52 @@ const base = z.object({
   revision: z.number().int().positive(),
 });
 export const traceAction = z.discriminatedUnion('action', [
-  base.extend({ action: z.literal('analyze'), repositoryId, focus: focus.default('') }).strict(),
+  base
+    .extend({ action: z.literal('analyze'), repositoryId, engine: engine.optional(), focus: focus.default('') })
+    .strict(),
   base.extend({ action: z.literal('submit'), note: note.default('') }).strict(),
   base.extend({ action: z.literal('review'), decision: z.enum(['confirm', 'return']), note: note.min(1) }).strict(),
 ]);
 const diagnostic = z.string().min(1).max(650);
+const coordinate = z.number().int().positive();
+const filePath = z.string().min(1).max(1024);
+const symbolName = z.string().min(1).max(200);
+const traceCall = z.object({
+  caller: symbolName,
+  callee: symbolName,
+  path: filePath,
+  line: coordinate,
+  text: z.string().min(1).max(1500),
+  targetPath: filePath,
+  targetLine: coordinate,
+});
+const traceChange = z.object({
+  commit: z.string().min(1).max(80),
+  path: filePath,
+  date: z.string().max(40),
+  subject: z.string().max(140),
+  patch: z.string().max(1200),
+});
+const traceAgent = z.object({
+  mode: z.enum(['model', 'demo']),
+  model: z.string().min(1).max(200),
+  steps: z
+    .array(
+      z.object({
+        tool: z.enum(['search', 'read', 'calls', 'history']),
+        input: z.string().min(1).max(1080),
+        count: z.number().int().nonnegative(),
+      }),
+    )
+    .max(12),
+  calls: z.array(traceCall).max(8),
+  changes: z.array(traceChange).max(3),
+});
+export type TraceAgent = z.infer<typeof traceAgent>;
+export type TraceCall = z.infer<typeof traceCall>;
+export type TraceChange = z.infer<typeof traceChange>;
 export const findings = z.object({
+  agent: traceAgent.optional(),
   hypothesis: diagnostic,
   suggestion: diagnostic,
   verification: diagnostic,
